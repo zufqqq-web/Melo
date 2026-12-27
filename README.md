@@ -1,6 +1,18 @@
 # <img src="public/melo.svg" width="32" alt=""> Melo
 
+[![Скачать Melo для Windows x64](https://img.shields.io/badge/Скачать-Windows%20x64-FFB190?style=for-the-badge&logo=github&logoColor=FFB190&labelColor=211B19)](https://github.com/zufqqq-web/Melo/releases/latest)
+![React 19](https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&logo=react&logoColor=61DAFB&labelColor=211B19)
+![Tauri 2](https://img.shields.io/badge/Tauri-2-FFC131?style=for-the-badge&logo=tauri&logoColor=FFC131&labelColor=211B19)
+![Vite 8](https://img.shields.io/badge/Vite-8-BBA6FF?style=for-the-badge&logo=vite&logoColor=BBA6FF&labelColor=211B19)
+
 Музыкальный плеер для Windows x64 с синхронными текстами песен и встроенным редактором LRC. Работает с вашей локальной коллекцией музыки. Интерфейс на русском языке.
+
+## [Скачать Melo для Windows x64](https://github.com/zufqqq-web/Melo/releases/latest)
+
+В разделе **Assets** на странице последнего релиза выберите один файл.
+
+- **Для первой установки** скачайте и запустите `-setup.exe`. Этот вариант подходит и для обновления с версии 1.0.0.
+- **Для обновления Melo 1.1.0 и новее** скачайте `.melo-update` более новой версии. В плеере откройте **Ещё → Обновить из файла** и выберите скачанный пакет.
 
 ## Возможности
 
