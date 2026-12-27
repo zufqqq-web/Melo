@@ -64,12 +64,20 @@
       await find(() => el(".backup").innerText.includes("Последняя копия"));
       result.backup = true;
     }
-    await dock("home");
-    el(".song-info button").click();
-    await find(() => el("main .play"));
-    el('[title="Ещё"]').click();
+
+    await find(
+      () =>
+        el(".dock [aria-current] span").offsetWidth > 40 &&
+        Math.abs(
+          el(".dock i").getBoundingClientRect().left -
+            el(".dock [aria-current]").getBoundingClientRect().left,
+        ) < 1,
+    );
+    result.floating =
+      el(".now").getBoundingClientRect().bottom < innerHeight - 8 &&
+      el(".now").getBoundingClientRect().left > 10;
     const about = await find(() =>
-      Array.from(document.querySelectorAll(".menu button")).find((b) =>
+      Array.from(document.querySelectorAll(".preferences button")).find((b) =>
         b.innerText.includes("О приложении"),
       ),
     );
@@ -84,15 +92,23 @@
     dialog.querySelector('[aria-label="Закрыть"]').click();
     await find(() => !dialog.open);
     {
-      el('[title="Ещё"]').click();
       const refresh = await find(() =>
-        Array.from(document.querySelectorAll(".menu button")).find((b) =>
+        Array.from(document.querySelectorAll(".preferences button")).find((b) =>
           b.innerText.includes("Обновить папки"),
         ),
       );
       refresh.click();
       await find(() => document.body.innerText.includes("Добавлено треков"));
     }
+    await dock("home");
+    el(".song-info button").click();
+    await find(() => el("main .play"));
+    el('[title="Ещё"]').click();
+    await find(() => el(".menu"));
+    result.clean =
+      !el("header .collection,header .add-music,header .folder,header .dock") &&
+      !/Обнов|О приложении|Свернуть/.test(el(".menu").innerText);
+    el('[title="Ещё"]').click();
     await find(() => a.src && a.readyState >= 1);
     result.duration = a.duration;
     result.asset =
@@ -104,7 +120,9 @@
     a.muted = true;
     await a.play();
     a.currentTime = 1.2;
-    await delay(550);
+    await find(
+      () => a.currentTime > 1.2 && el(".current")?.innerText === "Second",
+    );
     result.playing = a.currentTime > 1.2;
     result.lyrics = el(".current")?.innerText;
     el(".tabs button:last-child").click();
@@ -149,30 +167,28 @@
           ).find((b) => b.textContent.trim() === label),
         )
       ).click();
-    const close = async () => {
-      await click('.sheet [aria-label="Закрыть"]');
-      await find(() => !el("dialog.sheet"));
-    };
-    await click('[title="Оформление"]');
+    await click("[data-back]");
+    await dock("settings");
     await button("Мята");
     await button("Справа");
-    await close();
     await find(() => el('[data-align="right"]'));
+    await click(".song-info button");
+    await find(() => el(".current"));
     result.design = getComputedStyle(el(".current")).textAlign === "right";
-    await click('[title="Оформление"]');
+    await click("[data-back]");
+    await find(() => el(".now"));
     await button("По обложке");
     await button("Авто");
-    await close();
-    await click('[title="Эквалайзер"]');
+
     await button("Бас");
     await find(() => el(".equalizer input")?.value === "6");
     result.eq = document.querySelectorAll(".equalizer input").length === 7;
     await button("Ровный");
-    await close();
+
     await a.play();
     await delay(1450);
     const before = a.currentTime;
-    await click('[title="Медиатека"]');
+    await dock("library");
     await find(() => el(".now"));
     await button("История");
     await find(() => el(".shelf .entry"));
@@ -232,6 +248,8 @@
       result.collection &&
       result.queue &&
       result.layout &&
+      result.clean &&
+      result.floating &&
       (!result.restored || result.backup) &&
       result.continuous &&
       result.library &&
@@ -240,7 +258,7 @@
       result.mini &&
       (window.meloSmokeOffline || api.ok);
     if (result.ok) {
-      await click('[title="Медиатека"]');
+      await click("[data-back]");
       await dock("settings");
       const save = await find(() => el(".backup button:not(:disabled)"));
       save.click();

@@ -22,7 +22,6 @@ import { VirtualRows } from "./Queue";
 import { Dock, Workspace, Bar } from "./Workspace";
 import {
   AudioLines,
-  Info,
   X,
   Scan,
   TextAlignCenter,
@@ -60,15 +59,8 @@ import {
 import { readTrack, trackId, parseLrc } from "./music";
 import "./fonts/google-sans.css";
 import "./style.css";
-import {
-  LibraryBig,
-  Palette,
-  SlidersVertical,
-  PictureInPicture2,
-  ListPlus,
-  Expand,
-} from "lucide-react";
-import { LibraryView, Sheet, Design, Equalizer, appearance } from "./Explore";
+import { PictureInPicture2, ListPlus, Expand } from "lucide-react";
+import { LibraryView, Sheet, appearance } from "./Explore";
 import { useStored, useListening, useEqualizer, useMini } from "./usePlayer";
 import { queueFor } from "./listening";
 
@@ -938,26 +930,10 @@ function App() {
         {page !== "player" && <Dock page={page} go={go} />}
         <div className="flex gap-3 items-center">
           {page === "player" && (
-            <>
-              <button className="pill" onClick={() => go(previous)}>
-                Назад
-              </button>
-              <Icon
-                icon={LibraryBig}
-                label="Медиатека"
-                onClick={() => go("library")}
-              />
-              <Icon
-                icon={SlidersVertical}
-                label="Эквалайзер"
-                onClick={() => openSheet({ type: "eq" })}
-              />
-              <Icon
-                icon={Palette}
-                label="Оформление"
-                onClick={() => openSheet({ type: "design" })}
-              />
-            </>
+            <button className="pill" data-back onClick={() => go(previous)}>
+              <ChevronDown size={19} />
+              Назад
+            </button>
           )}
           {desktop && (
             <Icon
@@ -969,32 +945,36 @@ function App() {
               }}
             />
           )}
-          <Icon
-            icon={Library}
-            label="Коллекция Melo"
-            cls="collection"
-            disabled={!restored || !!progress || backups.busy}
-            onClick={() => openCollection([])}
-          />
-          <button
-            className="pill folder"
-            aria-label="Добавить папку"
-            title="Добавить папку с музыкой"
-            onClick={() =>
-              desktop ? nativePick("folder") : folder.current.click()
-            }
-          >
-            <FolderOpen size={20} />
-            <span>Папка</span>
-          </button>
-          <button
-            className="pill add-music"
-            aria-label="Добавить музыку"
-            onClick={open}
-          >
-            <Plus size={20} />
-            <span className="add-caption">Добавить музыку</span>
-          </button>
+          {page !== "player" && (
+            <>
+              <Icon
+                icon={Library}
+                label="Коллекция Melo"
+                cls="collection"
+                disabled={!restored || !!progress || backups.busy}
+                onClick={() => openCollection([])}
+              />
+              <button
+                className="pill folder"
+                aria-label="Добавить папку"
+                title="Добавить папку с музыкой"
+                onClick={() =>
+                  desktop ? nativePick("folder") : folder.current.click()
+                }
+              >
+                <FolderOpen size={20} />
+                <span>Папка</span>
+              </button>
+              <button
+                className="pill add-music"
+                aria-label="Добавить музыку"
+                onClick={open}
+              >
+                <Plus size={20} />
+                <span className="add-caption">Добавить музыку</span>
+              </button>
+            </>
+          )}
           <Icon
             icon={full ? Minimize : Maximize}
             label="Полноэкранный режим"
@@ -1227,18 +1207,6 @@ function App() {
                         Добавить в плейлист
                       </button>
                     )}
-                    <button onClick={() => about.current.showModal()}>
-                      <Info />О приложении
-                    </button>
-                    {desktop && folders.length > 0 && (
-                      <button
-                        title={folders.join("\n")}
-                        onClick={() => nativePick("refresh")}
-                      >
-                        <FolderOpen />
-                        Обновить папки · {folders.length}
-                      </button>
-                    )}
                     {track.file && (
                       <button onClick={() => editTrack(track.id)}>
                         <Pencil />
@@ -1307,28 +1275,6 @@ function App() {
                       >
                         <RefreshCw />
                         Повторить автопоиск
-                      </button>
-                    )}
-                    <button onClick={() => collapse(!small)}>
-                      <ChevronDown />
-                      {small ? "Развернуть" : "Свернуть"} плеер
-                    </button>
-                    {onlineUpdates && (
-                      <button
-                        disabled={!!updating}
-                        onClick={() => runUpdate(false)}
-                      >
-                        <RefreshCw />
-                        Проверить обновления
-                      </button>
-                    )}
-                    {windowsDesktop && (
-                      <button
-                        disabled={!!updating}
-                        onClick={() => runUpdate(true)}
-                      >
-                        <FolderOpen />
-                        Обновить из файла
                       </button>
                     )}
                   </div>
@@ -1458,14 +1404,10 @@ function App() {
         </div>
         <h3>Что нового в {version}</h3>
         <ul>
+          <li>Плавающая панель воспроизведения и анимированная навигация.</li>
           <li>
-            Главная с быстрым доступом к музыке. Создавай плейлисты, пока трек
-            играет в нижней панели.
-          </li>
-          <li>Док для навигации и ежедневная резервная копия в настройках.</li>
-          <li>
-            Ускорена прокрутка очереди. При обновлении папок сохраняются правки
-            из студии.
+            В меню плеера остались команды для трека и текста. Обновления
+            доступны в настройках.
           </li>
         </ul>
         {windowsDesktop && (
@@ -1496,24 +1438,11 @@ function App() {
         )}
       </dialog>
       {sheet && (
-        <Sheet
-          title={
-            { library: "Медиатека", eq: "Эквалайзер", design: "Оформление" }[
-              sheet.type
-            ]
-          }
-          close={closeSheet}
-        >
-          {sheet.type === "library" ? (
-            <LibraryView
-              {...{ tracks, lists, setLists, log, launch }}
-              initial={sheet.initial}
-            />
-          ) : sheet.type === "eq" ? (
-            <Equalizer values={eq} set={setEq} />
-          ) : (
-            <Design value={design} set={setDesign} />
-          )}
+        <Sheet title="Добавить в плейлист" close={closeSheet}>
+          <LibraryView
+            {...{ tracks, lists, setLists, log, launch }}
+            initial={sheet.initial}
+          />{" "}
         </Sheet>
       )}
       <React.Suspense

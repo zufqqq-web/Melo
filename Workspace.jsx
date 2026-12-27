@@ -22,6 +22,7 @@ import {
 import { Art, LibraryView, Design, Equalizer } from "./Explore";
 import { Backups } from "./Backups";
 import "./workspace.css";
+import { useDock } from "./useDock";
 const routes = [
   ["home", "Главная", House],
   ["library", "Медиатека", LibraryBig],
@@ -29,18 +30,26 @@ const routes = [
   ["settings", "Настройки", Settings2],
 ];
 export function Dock({ page, go }) {
+  const [ref, replay] = useDock(page);
   return (
-    <nav className="dock" aria-label="Навигация">
+    <nav ref={ref} className="dock" aria-label="Навигация">
+      <i aria-hidden="true" />
       {routes.map(([key, title, Icon]) => (
         <button
           key={key}
           data-page={key}
           aria-current={page === key ? "page" : undefined}
           title={title}
-          onClick={() => go(key)}
+          aria-label={title}
+          onClick={() => {
+            if (page === key) replay();
+            else go(key);
+          }}
         >
-          <Icon size={19} />
-          <span>{title}</span>
+          <Icon size={22} strokeWidth={1.9} />
+          <span>
+            <b>{title}</b>
+          </span>
         </button>
       ))}
     </nav>
