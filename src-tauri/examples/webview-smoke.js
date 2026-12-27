@@ -16,12 +16,17 @@
     const a = el("audio");
     result.restored = !!a.src;
     el('[title="Ещё"]').click();
-    const about = await find(() => Array.from(document.querySelectorAll(".menu button"))
-      .find((b) => b.innerText.includes("О приложении")));
+    const about = await find(() =>
+      Array.from(document.querySelectorAll(".menu button")).find((b) =>
+        b.innerText.includes("О приложении"),
+      ),
+    );
     about.click();
     const dialog = await find(() => el("dialog.about[open]"));
-    const version = await window.__TAURI_INTERNALS__.invoke("plugin:app|version");
-    result.about = dialog.innerText.includes("Версия " + version) &&
+    const version =
+      await window.__TAURI_INTERNALS__.invoke("plugin:app|version");
+    result.about =
+      dialog.innerText.includes("Версия " + version) &&
       dialog.innerText.includes("Обновить из файла") &&
       dialog.scrollWidth <= dialog.clientWidth;
     dialog.querySelector('[aria-label="Закрыть"]').click();
@@ -54,7 +59,10 @@
     await find(() => el(".row.selected"));
     const field = el('[placeholder="Поиск по медиатеке"]');
     const setQuery = (value) => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, value);
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set.call(field, value);
       field.dispatchEvent(new Event("input", { bubbles: true }));
     };
     setQuery("unmatched-smoke-query");
@@ -65,9 +73,13 @@
     el(".tabs button:first-child").click();
     await find(() => el(".current")?.innerText === "Second");
     a.pause();
-    const faces = await document.fonts.load('600 24px "Google Sans"', "Melo Музыка");
+    const faces = await document.fonts.load(
+      '600 24px "Google Sans"',
+      "Melo Музыка",
+    );
     result.googleSans =
-      faces.length >= 2 && faces.every((face) => face.status === "loaded") &&
+      faces.length >= 2 &&
+      faces.every((face) => face.status === "loaded") &&
       [el(".current"), el(".meta h1")].every((node) =>
         getComputedStyle(node).fontFamily.startsWith('"Google Sans"'),
       );
@@ -76,13 +88,78 @@
     result.saved = (
       await window.__TAURI_INTERNALS__.invoke("load_preferences")
     ).favorites.length;
-    const api = window.meloSmokeOffline ? null : await fetch(
-      "https://lrclib.net/api/search?track_name=MeloWebviewTest987321NoTrack",
-      {
-        headers: { "Lrclib-Client": "Melo v1.0 (" + location.origin + ")" },
-        signal: AbortSignal.timeout(14000),
-      },
-    );
+    const click = async (selector) => (await find(() => el(selector))).click();
+    const button = async (label) =>
+      (
+        await find(() =>
+          Array.from(document.querySelectorAll("dialog.sheet button")).find(
+            (b) => b.textContent.trim() === label,
+          ),
+        )
+      ).click();
+    const close = async () => {
+      await click('.sheet [aria-label="Закрыть"]');
+      await find(() => !el("dialog.sheet"));
+    };
+    await click('[title="Оформление"]');
+    await button("Мята");
+    await button("Справа");
+    await close();
+    await find(() => el('[data-align="right"]'));
+    result.design = getComputedStyle(el(".current")).textAlign === "right";
+    await click('[title="Оформление"]');
+    await button("По обложке");
+    await button("Авто");
+    await close();
+    await click('[title="Эквалайзер"]');
+    await button("Бас");
+    await find(() => el(".equalizer input")?.value === "6");
+    result.eq = document.querySelectorAll(".equalizer input").length === 7;
+    await button("Ровный");
+    await close();
+    await a.play();
+    await delay(1450);
+    a.pause();
+    await click('[title="Медиатека"]');
+    await button("История");
+    await find(() => el(".shelf .entry"));
+    await button("Статистика");
+    await find(() => el(".metrics"));
+    await button("Альбомы");
+    await click(".shelf .entry button");
+    await find(() => el(".group-head"));
+    await button("Плейлисты");
+    const name = await find(() => el('[aria-label="Название плейлиста"]'));
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set.call(name, "Тест Melo");
+    name.dispatchEvent(new Event("input", { bubbles: true }));
+    await button("Создать");
+    await click('.sheet [aria-label="Добавить в плейлист"]');
+    await button("Готово");
+    await button("Слушать");
+    await find(() => el(".scope"));
+    result.library = el(".scope").textContent.includes("Тест Melo");
+    await click('[aria-label="Вернуть всю очередь"]');
+    await click('[title="Мини-плеер"]');
+    await find(() => el(".mini-shell"));
+    await delay(500);
+    result.mini =
+      innerWidth < 600 &&
+      el(".controls").getBoundingClientRect().bottom <= innerHeight;
+    await click('[title="Вернуть окно"]');
+    await find(() => !el(".mini-shell") && innerWidth >= 830);
+    a.pause();
+    const api = window.meloSmokeOffline
+      ? null
+      : await fetch(
+          "https://lrclib.net/api/search?track_name=MeloWebviewTest987321NoTrack",
+          {
+            headers: { "Lrclib-Client": "Melo v1.0 (" + location.origin + ")" },
+            signal: AbortSignal.timeout(14000),
+          },
+        );
     result.lrclib = api?.status ?? "skipped";
     result.ok =
       result.range === 206 &&
@@ -96,6 +173,10 @@
       result.saved === 1 &&
       result.about &&
       result.queue &&
+      result.library &&
+      result.eq &&
+      result.design &&
+      result.mini &&
       (window.meloSmokeOffline || api.ok);
   } catch (e) {
     result.error = String(e);

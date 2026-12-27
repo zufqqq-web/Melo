@@ -10,11 +10,10 @@ import {
   loadPreferences,
   savePreferences,
 } from "./desktop";
-import Studio from "./Studio";
-import { CollectionDialog } from "./CollectionDialog";
+
 import { coverLookup, droppedFiles, lyricIndex } from "./music";
 import { version } from "./package.json";
-import LyricsSearch from "./LyricsSearch";
+
 import { useReadings } from "./readings";
 import { coverTheme } from "./theme";
 import React, { useEffect, useRef, useState, useMemo } from "react";
@@ -62,6 +61,23 @@ import {
 import { readTrack, trackId, lookup, parseLrc, parseRecord } from "./music";
 import "./fonts/google-sans.css";
 import "./style.css";
+import {
+  LibraryBig,
+  Palette,
+  SlidersVertical,
+  PictureInPicture2,
+  ListPlus,
+  Expand,
+} from "lucide-react";
+import { LibraryView, Sheet, Design, Equalizer, appearance } from "./Explore";
+import { useStored, useListening, useEqualizer, useMini } from "./usePlayer";
+import { queueFor } from "./listening";
+
+const Studio = React.lazy(() => import("./Studio"));
+const LyricsSearch = React.lazy(() => import("./LyricsSearch"));
+const CollectionDialog = React.lazy(() =>
+  import("./CollectionDialog").then((m) => ({ default: m.CollectionDialog })),
+);
 
 const demo = {
   id: "demo",
@@ -121,7 +137,7 @@ function useURL(blob) {
   }, [blob]);
   return url;
 }
-function Row({ item, active, choose, remove, edit }) {
+function Row({ item, active, choose, remove, edit, addTo }) {
   const cover = useURL(item.cover);
   return (
     <div
@@ -148,6 +164,12 @@ function Row({ item, active, choose, remove, edit }) {
         </span>
       </button>
       <small>{item.duration ? clock(item.duration) : ""}</small>
+      <Icon
+        icon={ListPlus}
+        label="Добавить в плейлист"
+        size={18}
+        onClick={addTo}
+      />
       <Icon icon={Pencil} label="Редактировать трек" onClick={edit} size={17} />
       <Icon
         icon={Trash2}
@@ -475,6 +497,14 @@ function Backdrop({ cover }) {
     </div>
   );
 }
+// Stable event handler so the library need not redraw on each playback tick.
+function useCurrentCallback(fn) {
+  const callback = useRef(fn);
+  React.useLayoutEffect(() => {
+    callback.current = fn;
+  });
+  return React.useCallback((...args) => callback.current(...args), []);
+}
 function App() {
   const audio = useRef(),
     folder = useRef(),
@@ -482,7 +512,10 @@ function App() {
     lrc = useRef();
   const [tracks, library] = useState([]),
     [id, select] = useState("demo");
-  const track = useMemo(() => tracks.find((t) => t.id === id) || demo, [tracks, id]);
+  const track = useMemo(
+    () => tracks.find((t) => t.id === id) || demo,
+    [tracks, id],
+  );
   const about = useRef(null);
   const cover = useURL(track.cover) || "/sunset.png";
   const [studio, editTrack] = useState(null);
@@ -545,6 +578,42 @@ function App() {
     () => (track.lrc ? parseLrc(track.lrc) : null),
     [track.lrc],
   );
+
+  const [sheet, openSheet] = useState(null);
+  const [lists, setLists] = useStored("playlists", [], notify);
+  const [design, setDesign] = useStored(
+    "design",
+    { theme: "cover", scale: 100, align: "" },
+    notify,
+  );
+  const [eq, setEq, activate] = useEqualizer(audio, notify);
+  const [mini, toggleMini] = useMini(notify);
+  const log = useListening(audio, track, notify);
+  const [scope, setScope] = useState(null);
+  const activeList = lists.find((l) => l.key === scope?.key);
+  const ids = activeList?.ids ?? (scope?.playlist ? null : scope?.ids);
+  const sequence = useMemo(() => queueFor(tracks, ids), [tracks, ids]);
+  const scoped = sequence !== tracks && sequence.includes(track);
+  const order = scoped ? sequence : tracks;
+  const scopeTitle = activeList?.title || scope?.title;
+  const closeSheet = () => openSheet(null);
+  const launch = useCurrentCallback((song, group) => {
+    setScope(
+      group
+        ? {
+            key: group.key,
+            title: group.title,
+            playlist: !!group.ids,
+            ids: group.items.map((t) => t.id),
+          }
+        : null,
+    );
+    search("");
+    filter(false);
+    tab(true);
+    closeSheet();
+    choose(song);
+  });
 
   const [collection, openCollection] = useState(null);
   const [searchTrack, setSearchTrack] = useState(null);
@@ -691,27 +760,33 @@ function App() {
       );
     }
   }, [track.file, playing, start]);
-  const seek = React.useCallback((v) => {
-    v = Math.max(0, Math.min(duration, v));
-    if (track.file) audio.current.currentTime = v;
-    tick(v);
-  }, [duration, track.file]);
-  const choose = React.useCallback((t) => {
-    if (t.id === id) {
-      seek(0);
-      if (!playing) toggle();
-    } else {
-      auto.current = true;
-      select(t.id);
-    }
-  }, [id, playing, seek, toggle]);
+  const seek = React.useCallback(
+    (v) => {
+      v = Math.max(0, Math.min(duration, v));
+      if (track.file) audio.current.currentTime = v;
+      tick(v);
+    },
+    [duration, track.file],
+  );
+  const choose = React.useCallback(
+    (t) => {
+      if (t.id === id) {
+        seek(0);
+        if (!playing) toggle();
+      } else {
+        auto.current = true;
+        select(t.id);
+      }
+    },
+    [id, playing, seek, toggle],
+  );
   function step(dir, ended = false) {
     if (!track.file) {
       seek(dir < 0 ? 0 : Math.min(time + 8, 64));
       return;
     }
-    const n = tracks.length,
-      i = tracks.indexOf(track);
+    const n = order.length,
+      i = order.indexOf(track);
     if (ended && repeat === 2) {
       seek(0);
       start();
@@ -728,11 +803,16 @@ function App() {
     }
     const delta =
       random && n > 1 ? 1 + Math.floor(Math.random() * (n - 1)) : dir;
-    choose(tracks[(i + delta + n) % n]);
+    if (ended && n === 1) {
+      seek(0);
+      start();
+      return;
+    }
+    choose(order[(i + delta + n) % n]);
   }
   useEffect(() => {
     function key(e) {
-      if (about.current?.open) return;
+      if (document.querySelector("dialog[open]")) return;
       if (e.code === "Space") {
         if (
           e.defaultPrevented ||
@@ -750,6 +830,10 @@ function App() {
       }
       if (document.querySelector("dialog[open]")) return;
       if (e.key === "Escape") {
+        if (mini) {
+          toggleMini();
+          return;
+        }
         if (focus) {
           setMode(0);
           return;
@@ -894,6 +978,7 @@ function App() {
     if (added.length) {
       added.forEach(save);
       library((old) => [...old.filter((x) => !seen.has(x.id)), ...added]);
+      setScope(null);
       choose(added[0]);
       filter(false);
       search("");
@@ -901,32 +986,45 @@ function App() {
     }
     tab(false);
   }
-  const remove = React.useCallback((t) => {
-    const rest = tracks.filter((x) => x !== t);
-    library(rest);
-    forgetAudio(t.file).catch(() =>
-      notify("Не удалось обновить список файлов"),
-    );
-    del(t.id).catch(() => notify("Ошибка удаления"));
-    if (t === track) select(rest[0]?.id || "demo");
-  }, [tracks, track]);
+  const remove = React.useCallback(
+    (t) => {
+      const rest = tracks.filter((x) => x !== t);
+      library(rest);
+      setLists((old) =>
+        old.map((l) => ({ ...l, ids: l.ids.filter((id) => id !== t.id) })),
+      );
+      forgetAudio(t.file).catch(() =>
+        notify("Не удалось обновить список файлов"),
+      );
+      del(t.id).catch(() => notify("Ошибка удаления"));
+      if (t === track) select(rest[0]?.id || "demo");
+    },
+    [tracks, track],
+  );
   const rows = useMemo(() => {
     if (!queue || focus) return null;
     const needle = query.toLowerCase();
-    return tracks
-      .filter((t) => (!fav || t.favorite) &&
-        (!needle || (t.artist + " " + t.title).toLowerCase().includes(needle)))
+    return order
+      .filter(
+        (t) =>
+          (!fav || t.favorite) &&
+          (!needle ||
+            (t.artist + " " + t.album + " " + t.title)
+              .toLowerCase()
+              .includes(needle)),
+      )
       .map((t) => (
         <Row
           key={t.id}
           item={t}
           active={t === track}
           choose={() => choose(t)}
+          addTo={() => openSheet({ type: "library", initial: t })}
           edit={() => editTrack(t.id)}
           remove={() => remove(t)}
         />
       ));
-  }, [queue, focus, tracks, query, fav, track, choose, remove]);
+  }, [queue, focus, order, query, fav, track, choose, remove]);
 
   async function nativePick(source) {
     if (importing.current) return;
@@ -971,6 +1069,7 @@ function App() {
         if (!first) {
           first = added[0];
           if (source !== "refresh" || !tracks.length) {
+            setScope(null);
             choose(first);
             filter(false);
             search("");
@@ -1017,9 +1116,12 @@ function App() {
   );
   return (
     <div
-      className="shell"
+      className={mini ? "shell mini-shell" : "shell"}
       data-mode={mode}
-      style={theme}
+      data-fixed={design.theme !== "cover"}
+      data-align={design.align}
+      data-playing={playing}
+      style={{ ...appearance(design, theme), "--line-align": design.align }}
       onClick={() => show(false)}
       onDragOver={(e) => {
         e.preventDefault();
@@ -1039,6 +1141,7 @@ function App() {
     >
       <Backdrop cover={cover} />
       <audio
+        crossOrigin="anonymous"
         ref={audio}
         preload={desktop ? "metadata" : "auto"}
         onTimeUpdate={(e) => {
@@ -1047,7 +1150,10 @@ function App() {
         onLoadedMetadata={(e) => {
           if (Number.isFinite(e.target.duration)) length(e.target.duration);
         }}
-        onPlay={() => play(true)}
+        onPlay={() => {
+          activate();
+          play(true);
+        }}
         onPause={() => play(false)}
         onEnded={() => step(1, true)}
         onError={(e) => {
@@ -1078,6 +1184,35 @@ function App() {
           Melo
         </div>
         <div className="flex gap-3 items-center">
+          <button
+            className="pill"
+            title="Медиатека"
+            aria-label="Медиатека"
+            onClick={() => openSheet({ type: "library" })}
+          >
+            <LibraryBig size={20} />
+            <span className="add-caption">Медиатека</span>
+          </button>
+          <Icon
+            icon={SlidersVertical}
+            label="Эквалайзер"
+            onClick={() => openSheet({ type: "eq" })}
+          />
+          <Icon
+            icon={Palette}
+            label="Оформление"
+            onClick={() => openSheet({ type: "design" })}
+          />
+          {desktop && (
+            <Icon
+              icon={PictureInPicture2}
+              label="Мини-плеер"
+              onClick={() => {
+                collapse(false);
+                toggleMini();
+              }}
+            />
+          )}
           <Icon
             icon={Library}
             label="Коллекция Melo"
@@ -1117,7 +1252,7 @@ function App() {
           />
         </div>
       </header>
-      <main className={small && !focus ? "compact" : ""}>
+      <main className={small && !focus && !mini ? "compact" : ""}>
         <section className="player" inert={mode === 2}>
           <button
             key={String(small)}
@@ -1163,6 +1298,9 @@ function App() {
               }
             />
           </div>
+          {mini && (
+            <Icon icon={Expand} label="Вернуть окно" onClick={toggleMini} />
+          )}
           <div className="timeline">
             <input
               type="range"
@@ -1254,9 +1392,18 @@ function App() {
             />
             {menu && (
               <div className="menu">
+                {track.file && (
+                  <button
+                    onClick={() =>
+                      openSheet({ type: "library", initial: track })
+                    }
+                  >
+                    <ListPlus />
+                    Добавить в плейлист
+                  </button>
+                )}
                 <button onClick={() => about.current.showModal()}>
-                  <Info />
-                  О приложении
+                  <Info />О приложении
                 </button>
                 {desktop && folders.length > 0 && (
                   <button
@@ -1342,7 +1489,10 @@ function App() {
                   {small ? "Развернуть" : "Свернуть"} плеер
                 </button>
                 {onlineUpdates && (
-                  <button disabled={!!updating} onClick={() => runUpdate(false)}>
+                  <button
+                    disabled={!!updating}
+                    onClick={() => runUpdate(false)}
+                  >
                     <RefreshCw />
                     Проверить обновления
                   </button>
@@ -1377,6 +1527,17 @@ function App() {
                   onClick={() => filter(!fav)}
                 />
               </div>
+              {scoped && (
+                <div className="scope">
+                  <b>{scopeTitle}</b>
+                  <button
+                    aria-label="Вернуть всю очередь"
+                    onClick={() => setScope(null)}
+                  >
+                    Все треки
+                  </button>
+                </div>
+              )}
               <div className="overflow-auto">
                 {rows}
                 {!rows.length && (
@@ -1429,103 +1590,157 @@ function App() {
       <dialog ref={about} className="about" aria-labelledby="about-title">
         <div className="flex items-center justify-between">
           <h2 id="about-title">О приложении</h2>
-          <Icon icon={X} label="Закрыть" onClick={() => about.current.close()} />
+          <Icon
+            icon={X}
+            label="Закрыть"
+            onClick={() => about.current.close()}
+          />
         </div>
         <div className="about-brand">
           <AudioLines size={42} strokeWidth={2.5} />
           <div>
             <strong>Melo</strong>
-            <p>Версия {version} · {windowsDesktop ? "Windows x64" : desktop ? "ПК" : "Веб"}</p>
+            <p>
+              Версия {version} ·{" "}
+              {windowsDesktop ? "Windows x64" : desktop ? "ПК" : "Веб"}
+            </p>
           </div>
         </div>
         <h3>Что нового в {version}</h3>
         <ul>
-          <li>Теперь Melo распознаёт официальные обновления по подписи издателя.</li>
-          <li>Для сторонних сборок плеер показывает предупреждение и отпечаток ключа.</li>
+          <li>
+            Медиатека с плейлистами, альбомами, исполнителями и статистикой
+            прослушиваний.
+          </li>
+          <li>
+            Мини-плеер поверх окон, эквалайзер, цветовые темы и настройка текста
+            песен.
+          </li>
+          <li>
+            Проверка подписанных обновлений через GitHub Releases при запуске.
+          </li>
         </ul>
         {windowsDesktop && (
           <div className="about-actions">
             {onlineUpdates && (
-              <button className="pill" disabled={!!updating} onClick={() => {
-                about.current.close();
-                runUpdate(false);
-              }}>
+              <button
+                className="pill"
+                disabled={!!updating}
+                onClick={() => {
+                  about.current.close();
+                  runUpdate(false);
+                }}
+              >
                 <RefreshCw size={18} /> Проверить обновления
               </button>
             )}
-            <button className="pill" disabled={!!updating} onClick={() => {
-              about.current.close();
-              runUpdate(true);
-            }}>
+            <button
+              className="pill"
+              disabled={!!updating}
+              onClick={() => {
+                about.current.close();
+                runUpdate(true);
+              }}
+            >
               <FolderOpen size={18} /> Обновить из файла
             </button>
           </div>
         )}
       </dialog>
-      {editing && (
-        <Studio
-          key={editing.id}
-          track={editing}
-          tracks={tracks}
-          initialOffset={offsets[editing.id] ?? editing.offsetMs ?? 0}
-          position={
-            editing.id === track.id ? () => audio.current.currentTime : null
+      {sheet && (
+        <Sheet
+          title={
+            { library: "Медиатека", eq: "Эквалайзер", design: "Оформление" }[
+              sheet.type
+            ]
           }
-          close={() => editTrack(null)}
-          save={async (changes) => {
-            const next = { ...editing, ...changes, edited: true };
-            try {
-              await set(next.id, next);
-            } catch {
-              throw Error(
-                "Не удалось сохранить изменения. Проверьте свободное место.",
-              );
-            }
-            library((old) => old.map((t) => (t.id === next.id ? next : t)));
-            changeOffset(changes.offsetMs, next.id);
-            editTrack(null);
-            notify("Трек сохранён");
-          }}
-        />
+          close={closeSheet}
+        >
+          {sheet.type === "library" ? (
+            <LibraryView
+              {...{ tracks, lists, setLists, log, launch }}
+              initial={sheet.initial}
+            />
+          ) : sheet.type === "eq" ? (
+            <Equalizer values={eq} set={setEq} />
+          ) : (
+            <Design value={design} set={setDesign} />
+          )}
+        </Sheet>
       )}
-      {collection && (
-        <CollectionDialog
-          source={collection}
-          tracks={tracks}
-          offsets={offsets}
-          close={() => openCollection(null)}
-          complete={(items) => {
-            const merged = new Map(tracks.map((t) => [t.id, t]));
-            const nextOffsets = { ...offsets };
-            for (const item of items) {
-              merged.set(item.id, item);
-              delete nextOffsets[item.id];
+      <React.Suspense
+        fallback={
+          <div className="toast" role="status">
+            Открываем…
+          </div>
+        }
+      >
+        {editing && (
+          <Studio
+            key={editing.id}
+            track={editing}
+            tracks={tracks}
+            initialOffset={offsets[editing.id] ?? editing.offsetMs ?? 0}
+            position={
+              editing.id === track.id ? () => audio.current.currentTime : null
             }
-            storeOffsets(nextOffsets);
-            library([...merged.values()]);
-            openCollection(null);
-            filter(false);
-            search("");
-            if (!tracks.length) {
-              select(items[0].id);
+            close={() => editTrack(null)}
+            save={async (changes) => {
+              const next = { ...editing, ...changes, edited: true };
+              try {
+                await set(next.id, next);
+              } catch {
+                throw Error(
+                  "Не удалось сохранить изменения. Проверьте свободное место.",
+                );
+              }
+              library((old) => old.map((t) => (t.id === next.id ? next : t)));
+              changeOffset(changes.offsetMs, next.id);
+              editTrack(null);
+              notify("Трек сохранён");
+            }}
+          />
+        )}
+        {collection && (
+          <CollectionDialog
+            source={collection}
+            tracks={tracks}
+            offsets={offsets}
+            close={() => openCollection(null)}
+            complete={(items) => {
+              const merged = new Map(tracks.map((t) => [t.id, t]));
+              const nextOffsets = { ...offsets };
+              for (const item of items) {
+                merged.set(item.id, item);
+                delete nextOffsets[item.id];
+              }
+              storeOffsets(nextOffsets);
+              library([...merged.values()]);
+              setScope(null);
+              openCollection(null);
+              filter(false);
+              search("");
+              if (!tracks.length) {
+                select(items[0].id);
+                tab(false);
+              } else tab(true);
+              notify("Импортировано треков · " + items.length);
+            }}
+          />
+        )}
+        {searchTrack === track.id && (
+          <LyricsSearch
+            track={track}
+            duration={duration}
+            close={() => setSearchTrack(null)}
+            choose={(hit) => {
+              patch(track, { selectedLyrics: { ...hit.lyrics, id: hit.id } });
               tab(false);
-            } else tab(true);
-            notify("Импортировано треков · " + items.length);
-          }}
-        />
-      )}
-      {searchTrack === track.id && (
-        <LyricsSearch
-          track={track}
-          duration={duration}
-          close={() => setSearchTrack(null)}
-          choose={(hit) => {
-            patch(track, { selectedLyrics: { ...hit.lyrics, id: hit.id } });
-            tab(false);
-            setSearchTrack(null);
-          }}
-        />
-      )}
+              setSearchTrack(null);
+            }}
+          />
+        )}
+      </React.Suspense>
       {(progress || updating || msg) && (
         <div role="status" className="toast">
           {progress || updating || msg}

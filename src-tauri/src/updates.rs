@@ -201,6 +201,33 @@ mod tests {
             assert!(publisher_message(&header, trusted).starts_with("Официальное"));
             assert!(publisher_message(&header, "").starts_with("Сторонняя"));
             println!("Official with configured key, third-party on unconfigured clients");
+            if let Some(path) = std::env::var_os("MELO_UPDATE_MANIFEST") {
+                let manifest = serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+                let endpoint = config["plugins"]["updater"]["endpoints"][0]
+                    .as_str()
+                    .unwrap();
+                let remote = app
+                    .updater_builder()
+                    .endpoints(vec![endpoint.parse().unwrap()])
+                    .unwrap()
+                    .pubkey(trusted)
+                    .build()
+                    .unwrap()
+                    .restore_update(manifest)
+                    .unwrap()
+                    .unwrap();
+                assert_eq!(remote.version, header.version);
+                let base = endpoint
+                    .strip_suffix("/latest/download/latest.json")
+                    .unwrap();
+                let version = &header.version;
+                assert_eq!(
+                    remote.download_url.as_str(),
+                    format!("{base}/download/v{version}/Melo_{version}_x64-setup.exe")
+                );
+                remote.verify(exe).unwrap();
+                println!("Verified GitHub manifest and installer with embedded public key");
+            }
         }
         println!("Verified {} -> {}", update.current_version, update.version);
     }
@@ -230,7 +257,10 @@ mod tests {
         assert!(publisher_message(&header, trusted).starts_with("Сторонняя"));
         assert!(publisher_message(&header, "").starts_with("Сторонняя"));
         assert!(publisher_message(&header, &header.pubkey).starts_with("Официальное"));
-        let forged = Header { pubkey: trusted.to_owned(), ..serde_json::from_value(metadata.clone()).unwrap() };
+        let forged = Header {
+            pubkey: trusted.to_owned(),
+            ..serde_json::from_value(metadata.clone()).unwrap()
+        };
         assert!(verify_package(app.handle(), &forged, exe).is_err());
         assert!(verify_package(app.handle(), &header, b"MZ-tampered").is_err());
         header.version = "10.0.0".into();

@@ -17,8 +17,15 @@ PowerShell. Если среда запускает каждую команду �
 на 1.1.3 предупреди о стороннем статусе и передай отпечаток для сверки.
 Начиная с 1.1.3 открытый ключ встроен в приложение. Продолжай использовать
 тот же закрытый ключ для официальных выпусков. Локальная проверка работает
-без сервера. Чтобы включить сетевой канал, сначала доставь пользователям
-сборку с адресом HTTPS-манифеста. Публикации одного `latest.json` недостаточно.
+без сервера. При переходе с 1.1.3 на 1.2.0 нужен локальный пакет или EXE.
+
+**GitHub Releases с 1.2.0.** Канал читает `latest.json` из последнего стабильного
+релиза `zufqqq-web/Melo`. Используй тег `v<версия>`. После задания `$v` и
+`$setup` подготовь ссылку
+`$downloadUrl = "https://github.com/zufqqq-web/Melo/releases/download/v$v/$setup"`.
+При разрешённой публикации прикрепи к черновику EXE, `.melo-update` и
+`latest.json` без переименования. Проверь комплект до назначения релиза Latest.
+После публикации проверь ссылки на EXE и манифест без авторизации.
 
 Статус «официальное» определяет **текущая установленная версия** по совпадению
 проверенного ключа пакета со встроенным. Владелец любого ключа может создать
@@ -208,6 +215,9 @@ if ($m.version -cne $v -or $platform.url -cne $downloadUrl -or
 
 ```powershell
 $env:MELO_UPDATE_FILE = (Resolve-Path $package).Path
+# Для официальной сетевой сборки проверь также манифест этого выпуска.
+if ($downloadUrl) { $env:MELO_UPDATE_MANIFEST = (Resolve-Path $manifest).Path }
+else { Remove-Item Env:MELO_UPDATE_MANIFEST -ErrorAction SilentlyContinue }
 $official = $true
 if ($official) { $env:MELO_EXPECT_OFFICIAL = '1' }
 else { Remove-Item Env:MELO_EXPECT_OFFICIAL -ErrorAction SilentlyContinue }
