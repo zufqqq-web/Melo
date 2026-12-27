@@ -10,6 +10,7 @@ import {
   Music2,
 } from "lucide-react";
 import { setMany } from "idb-keyval";
+import "./search.css";
 import "./collection.css";
 
 export function CollectionDialog({ tracks, offsets, source, close, complete }) {

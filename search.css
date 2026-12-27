@@ -46,7 +46,7 @@
   font-weight: 600;
   color: var(--secondary);
 }
-.finder input {
+.finder form input {
   display: block;
   width: 100%;
   height: 48px;
@@ -58,7 +58,7 @@
   color: var(--ink);
   font-size: 15px;
 }
-.finder input:focus {
+.finder form input:focus {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }

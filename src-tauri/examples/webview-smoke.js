@@ -15,6 +15,26 @@
     await delay(700);
     const a = el("audio");
     result.restored = !!a.src;
+    // Open before lyrics search so its lazy stylesheet cannot mask regressions.
+    el("header .collection").click();
+    const pack = await find(() => el("dialog.pack[open]"));
+    await Promise.all(
+      pack.getAnimations().map((animation) => animation.finished),
+    );
+    const rect = pack.getBoundingClientRect();
+    const filters = pack.querySelectorAll(".filters button");
+    result.collection =
+      Math.abs(rect.left + rect.width / 2 - innerWidth / 2) < 2 &&
+      Math.abs(rect.top + rect.height / 2 - innerHeight / 2) < 2 &&
+      parseFloat(
+        getComputedStyle(pack.querySelector(".finder-content")).paddingLeft,
+      ) > 0 &&
+      getComputedStyle(filters[0]).backgroundColor !==
+        getComputedStyle(filters[1]).backgroundColor;
+    filters[1].click();
+    await find(() => filters[1].getAttribute("aria-pressed") === "true");
+    pack.querySelector('[aria-label="Закрыть"]').click();
+    await find(() => !pack.open);
     el('[title="Ещё"]').click();
     const about = await find(() =>
       Array.from(document.querySelectorAll(".menu button")).find((b) =>
@@ -172,6 +192,7 @@
       result.googleSans &&
       result.saved === 1 &&
       result.about &&
+      result.collection &&
       result.queue &&
       result.library &&
       result.eq &&
