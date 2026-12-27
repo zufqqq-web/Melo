@@ -1,0 +1,44 @@
+{
+  "name": "md3",
+  "version": "1.1.1",
+  "description": "",
+  "scripts": {
+    "test": "node --test music.test.js scripts/update.test.mjs",
+    "update:pack": "node scripts/update.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "tauri:dev": "node scripts/tauri.mjs dev",
+    "tauri:build": "node scripts/tauri.mjs build"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource-variable/manrope": "^6.0.0",
+    "@material/material-color-utilities": "^0.4.0",
+    "@tailwindcss/vite": "^4.3.5",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "^2.9.0",
+    "@tauri-apps/plugin-fs": "^2.8.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "@zip.js/zip.js": "^2.29.0",
+    "hangul-romanization": "^1.0.1",
+    "idb-keyval": "^6.3.0",
+    "kuromoji": "^0.1.2",
+    "lucide-react": "^1.96.0",
+    "music-metadata": "^13.9.0",
+    "pinyin-pro": "^3.29.5",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sql.js": "^1.17.0",
+    "tailwindcss": "^4.3.5",
+    "vite": "^8.4.6",
+    "wanakana": "^5.3.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.13.1",
+    "prettier": "^3.10.3"
+  }
+}

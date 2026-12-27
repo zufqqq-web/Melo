@@ -1,0 +1,225 @@
+use serde::Deserialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
+use std::{fs::File, io::Read, time::Duration};
+use tauri::AppHandle;
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_updater::{Update, UpdaterExt};
+
+const INVALID: &str = "Повреждённый или несовместимый пакет Melo";
+const MAX_SIZE: u64 = 256 * 1024 * 1024;
+
+#[derive(Deserialize)]
+struct Header {
+    version: String,
+    pubkey: String,
+    signature: String,
+}
+
+fn parse_package(bytes: &[u8]) -> Result<(Header, &[u8]), &'static str> {
+    let data = bytes.strip_prefix(b"MELO-WINDOWS-X64-1\n").ok_or(INVALID)?;
+    let end = data
+        .iter()
+        .take(8192)
+        .position(|&b| b == b'\n')
+        .ok_or(INVALID)?;
+    let header: Header = serde_json::from_slice(&data[..end]).map_err(|_| INVALID)?;
+    let exe = &data[end + 1..];
+    if header.pubkey.trim().is_empty() || header.signature.is_empty() || !exe.starts_with(b"MZ") {
+        return Err(INVALID);
+    }
+    Ok((header, exe))
+}
+
+fn confirm(app: &AppHandle, update: &Update, source: &str) -> bool {
+    app.dialog()
+        .message(format!(
+            "{source}\n\nMelo {} → {}\nСохраните изменения. Плеер закроется для установки. Продолжить?",
+            update.current_version, update.version
+        ))
+        .title("Обновление Melo")
+        .kind(MessageDialogKind::Warning)
+        .buttons(MessageDialogButtons::YesNo)
+        .blocking_show()
+}
+
+fn install_file(app: &AppHandle, trusted: &str) -> Result<(), &'static str> {
+    let Some(path) = app
+        .dialog()
+        .file()
+        .add_filter("Melo", &["melo-update"])
+        .blocking_pick_file()
+    else {
+        return Ok(());
+    };
+    let mut bytes = Vec::new();
+    File::open(path.into_path().map_err(|_| INVALID)?)
+        .and_then(|f| f.take(MAX_SIZE + 1).read_to_end(&mut bytes))
+        .map_err(|_| "Не удалось прочитать файл")?;
+    if bytes.len() as u64 > MAX_SIZE {
+        return Err("Размер пакета превышает 256 МБ");
+    }
+    let (header, exe) = parse_package(&bytes)?;
+    let update = verify_package(app, &header, exe)?;
+    let key = header.pubkey.trim();
+    let source = if key == trusted {
+        "Официальное обновление Melo".to_owned()
+    } else {
+        let fingerprint: String = Sha256::digest(key.as_bytes())
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect();
+        format!(
+            "Сторонняя сборка. Издатель не проверен Melo.\nУстановщик может выполнять произвольный код. Устанавливайте только после сверки SHA-256 ключа с доверенным автором по независимому каналу.\n\n{fingerprint}"
+        )
+    };
+    if confirm(app, &update, &source) {
+        update
+            .install(exe)
+            .map_err(|_| "Не удалось запустить установщик")?;
+    }
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn update_melo(
+    app: AppHandle,
+    file: bool,
+    automatic: bool,
+) -> Result<Option<String>, &'static str> {
+    let config = &app.config().plugins.0["updater"];
+    let key = config["pubkey"].as_str().unwrap_or_default().trim();
+    if file {
+        install_file(&app, key)?;
+        return Ok(None);
+    }
+    if key.is_empty() || config["endpoints"].as_array().is_none_or(Vec::is_empty) {
+        return Ok(None);
+    }
+    let error = "Не удалось проверить обновления Melo";
+    let updater = app
+        .updater_builder()
+        .timeout(Duration::from_secs(12))
+        .build()
+        .map_err(|_| error)?;
+    let Some(mut update) = updater.check().await.map_err(|_| error)? else {
+        return Ok(Some(if automatic {
+            String::new()
+        } else {
+            "Установлена последняя версия Melo".into()
+        }));
+    };
+    if automatic {
+        return Ok(Some(format!(
+            "Доступна Melo {} · Ещё → Проверить обновления",
+            update.version
+        )));
+    }
+    if confirm(&app, &update, "Скачать и установить обновление Melo?") {
+        update.timeout = Some(Duration::from_secs(300));
+        update
+            .download_and_install(|_, _| {}, || {})
+            .await
+            .map_err(|_| "Ошибка загрузки, проверки подписи или установки")?;
+    }
+    Ok(None)
+}
+
+fn verify_package<R: tauri::Runtime>(
+    app: &AppHandle<R>,
+    header: &Header,
+    exe: &[u8],
+) -> Result<Update, &'static str> {
+    let key = header.pubkey.trim();
+    // restore_update needs a URL but never fetches it. Only use the selected bytes.
+    let local = "https://offline.invalid/melo.exe";
+    let update = app
+        .updater_builder()
+        .endpoints(vec![local.parse().unwrap()])
+        .map_err(|_| INVALID)?
+        .pubkey(key)
+        .build()
+        .map_err(|_| INVALID)?
+        .restore_update(json!({
+            "version": header.version, "signature": header.signature, "url": local
+        }))
+        .map_err(|_| INVALID)?
+        .ok_or("Нужна более новая версия Melo")?;
+    update
+        .verify(exe)
+        .map_err(|_| "Неверная подпись или версия пакета")?;
+    Ok(update)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tauri::test::{mock_builder, mock_context, noop_assets};
+
+    #[test]
+    fn reject_invalid_packages() {
+        for data in [
+            b"MZ".as_slice(),
+            b"MELO-WINDOWS-X64-1\n{}",
+            b"MELO-WINDOWS-X64-1\n{}\nMZ",
+        ] {
+            assert!(parse_package(data).is_err());
+        }
+    }
+
+    #[test]
+    #[ignore = "requires MELO_UPDATE_FILE and MELO_PREVIOUS_VERSION"]
+    fn verify_release_package() {
+        let bytes = std::fs::read(std::env::var("MELO_UPDATE_FILE").unwrap()).unwrap();
+        assert!(bytes.len() as u64 <= MAX_SIZE);
+        let (header, exe) = parse_package(&bytes).unwrap();
+        assert_eq!(header.version, env!("CARGO_PKG_VERSION"));
+        let mut context = mock_context(noop_assets());
+        context.package_info_mut().version = std::env::var("MELO_PREVIOUS_VERSION")
+            .unwrap()
+            .parse()
+            .unwrap();
+        context.config_mut().plugins.0.insert(
+            "updater".into(),
+            json!({"pubkey":"", "requireSignedVersion":true}),
+        );
+        let app = mock_builder()
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .build(context)
+            .unwrap();
+        let update = verify_package(app.handle(), &header, exe).unwrap();
+        println!("Verified {} -> {}", update.current_version, update.version);
+    }
+
+    #[test]
+    fn verify_offline_signature_and_version() {
+        let mut context = mock_context(noop_assets());
+        context
+            .config_mut()
+            .plugins
+            .0
+            .insert("updater".into(), json!({"pubkey":""}));
+        let app = mock_builder()
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .build(context)
+            .unwrap();
+        // The fixture is a Tauri CLI signature of the inert string MZ-test-only.
+        let mut metadata: serde_json::Value =
+            serde_json::from_str(include_str!("update-test.json")).unwrap();
+        let data = format!("MELO-WINDOWS-X64-1\n{metadata}\nMZ-test-only");
+        let (mut header, exe) = parse_package(data.as_bytes()).unwrap();
+        let update = verify_package(app.handle(), &header, exe).unwrap();
+        assert_eq!(update.version, "9.0.0");
+        assert!(verify_package(app.handle(), &header, b"MZ-tampered").is_err());
+        header.version = "10.0.0".into();
+        assert!(verify_package(app.handle(), &header, exe).is_err());
+        header.version = "0.0.0".into();
+        assert_eq!(
+            verify_package(app.handle(), &header, exe).err(),
+            Some("Нужна более новая версия Melo")
+        );
+        metadata["pubkey"] = json!("wrong");
+        let header = serde_json::from_value(metadata).unwrap();
+        assert!(verify_package(app.handle(), &header, exe).is_err());
+    }
+}

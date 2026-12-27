@@ -1,0 +1,33 @@
+# Dependencies and generated files
+node_modules/
+dist/
+coverage/
+*.dat
+/public/kuromoji/
+/.tools/
+*.log
+
+# Local configuration and signing credentials
+.env
+.env.*
+!.env.example
+*.local
+*.key
+*.pem
+*.pfx
+*.p12
+
+# Melo releases and local player data
+*.melo-update
+*-setup.exe
+*-setup.exe.sig
+/latest.json
+/library.json
+/preferences.json
+
+# Editor and OS files
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+Desktop.ini

@@ -1,0 +1,446 @@
+import { mediaUrl, releaseUrl, isDiskFile } from "./desktop";
+import React, { useEffect, useRef, useState } from "react";
+import {
+  AudioLines,
+  ImagePlus,
+  Images,
+  Trash2,
+  Check,
+  X,
+  Heart,
+  Clock3,
+  FileText,
+} from "lucide-react";
+import { editableLyrics, editedLyrics, lyricStamp } from "./music";
+import "./studio.css";
+
+function CoverOption({ item, choose }) {
+  const img = useRef(null);
+  useEffect(() => {
+    const url = mediaUrl(item.cover);
+    img.current.src = url;
+    return () => releaseUrl(url);
+  }, [item.cover]);
+  return (
+    <button
+      type="button"
+      className="cover-option"
+      onClick={() => choose(item.cover)}
+    >
+      <img ref={img} loading="lazy" alt="" />
+      <span className="min-w-0">
+        <strong className="block truncate">{item.title}</strong>
+        <small className="block truncate">
+          {[item.artist, item.album].filter(Boolean).join(" · ")}
+        </small>
+      </span>
+    </button>
+  );
+}
+
+function CoverLibrary({ tracks, track, choose, close }) {
+  const ref = useRef(null);
+  const [query, search] = useState("");
+  useEffect(() => {
+    const el = ref.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  const candidates = tracks.filter((t) => t.cover && t.id !== track.id);
+  const matches = candidates.filter((t) =>
+    [t.title, t.artist, t.album]
+      .join(" ")
+      .toLowerCase()
+      .includes(query.trim().toLowerCase()),
+  );
+  return (
+    <dialog
+      className="studio cover-library"
+      ref={ref}
+      aria-labelledby="covers-heading"
+      onCancel={(e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        close();
+      }}
+    >
+      <div className="flex items-center gap-3">
+        <Images className="accent" />
+        <h2 id="covers-heading" className="flex-1">
+          Обложки треков
+        </h2>
+        <button
+          type="button"
+          className="icon"
+          aria-label="Закрыть обложки"
+          onClick={close}
+        >
+          <X />
+        </button>
+      </div>
+      <input
+        type="search"
+        aria-label="Поиск обложки"
+        placeholder="Трек, исполнитель или альбом"
+        value={query}
+        onChange={(e) => search(e.target.value)}
+      />
+      <div className="cover-options">
+        {matches.map((item) => (
+          <CoverOption key={item.id} item={item} choose={choose} />
+        ))}
+        {!matches.length && (
+          <p className="p-4 text-center">
+            {candidates.length
+              ? "Совпадений нет"
+              : "У других треков пока нет обложек."}
+          </p>
+        )}
+      </div>
+    </dialog>
+  );
+}
+
+export default function Studio({
+  track,
+  tracks,
+  initialOffset,
+  position,
+  save,
+  close,
+}) {
+  const dialog = useRef(),
+    image = useRef(),
+    lrc = useRef(),
+    editor = useRef();
+  const [draft, setDraft] = useState(() => ({
+    title: track.title,
+    artist: track.artist || "",
+    album: track.album || "",
+    cover: track.cover,
+    favorite: !!track.favorite,
+    readingMode: track.readingMode || "auto",
+    offsetMs: initialOffset,
+  }));
+  const [original] = useState(() => editableLyrics(track));
+  const [text, write] = useState(original);
+  const [tab, show] = useState("info");
+  const [url, preview] = useState("");
+  const [error, fail] = useState("");
+  const [busy, wait] = useState(false);
+  const [picking, pick] = useState(false);
+  const update = (fields) => setDraft((d) => ({ ...d, ...fields }));
+  useEffect(() => {
+    const el = dialog.current;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  useEffect(() => {
+    const u = draft.cover && mediaUrl(draft.cover);
+    preview(u);
+    return () => {
+      if (u) releaseUrl(u);
+    };
+  }, [draft.cover]);
+  async function picture(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    fail("");
+    wait(true);
+    try {
+      if (
+        !/^image\/(jpeg|png|webp|avif|gif|bmp)$/.test(file.type) ||
+        file.size > 32 * 1024 * 1024
+      )
+        throw Error();
+      const bitmap = await createImageBitmap(file);
+      bitmap.close();
+      update({ cover: file });
+    } catch {
+      fail("Выберите изображение JPG, PNG или WebP до 32 МБ.");
+    } finally {
+      wait(false);
+    }
+  }
+  async function loadText(e) {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file) return;
+    try {
+      if (file.size > 4000000) throw Error();
+      write(await file.text());
+      fail("");
+    } catch {
+      fail("Не удалось прочитать текст. Выберите LRC или TXT до 4 МБ.");
+    }
+  }
+  function stamp() {
+    const area = editor.current;
+    const start = text.lastIndexOf("\n", area.selectionStart - 1) + 1;
+    const tag =
+      "[" + lyricStamp(position() - Number(draft.offsetMs) / 1000) + "]";
+    const next =
+      text.slice(0, start) +
+      tag +
+      text.slice(start).replace(/^\[\d+:\d+(?:[.,]\d+)?\]/, "");
+    write(next);
+    requestAnimationFrame(() => {
+      area.focus();
+      const newline = next.indexOf("\n", start);
+      const pos = newline < 0 ? next.length : newline + 1;
+      area.setSelectionRange(pos, pos);
+    });
+  }
+  async function submit(e) {
+    e.preventDefault();
+    if (busy) return;
+    if (!draft.title.trim()) {
+      show("info");
+      fail("Укажите название трека.");
+      return;
+    }
+    if (
+      draft.offsetMs === "" ||
+      !Number.isInteger(+draft.offsetMs) ||
+      Math.abs(draft.offsetMs) > 10000
+    ) {
+      show("lyrics");
+      fail("Смещение должно быть от −10 000 до 10 000 мс.");
+      return;
+    }
+    try {
+      wait(true);
+      const changes = text === original ? {} : editedLyrics(text);
+      await save({
+        ...draft,
+        title: draft.title.trim(),
+        artist: draft.artist.trim(),
+        album: draft.album.trim(),
+        offsetMs: Number(draft.offsetMs),
+        ...changes,
+      });
+    } catch (err) {
+      fail(err.message || "Ошибка сохранения");
+      wait(false);
+    }
+  }
+  return (
+    <dialog
+      className="studio"
+      ref={dialog}
+      aria-labelledby="studio-heading"
+      onCancel={(e) => {
+        e.preventDefault();
+        if (!busy) close();
+      }}
+    >
+      <form onSubmit={submit} noValidate>
+        <div className="flex items-center gap-3">
+          <AudioLines className="accent" />
+          <h2 className="flex-1" id="studio-heading">
+            Студия треков
+          </h2>
+          <button
+            type="button"
+            disabled={busy}
+            className="icon"
+            aria-label="Закрыть"
+            onClick={close}
+          >
+            <X />
+          </button>
+        </div>
+        <div className="tabs flex">
+          {Object.entries({
+            info: "Данные",
+            lyrics: "Текст и синхронизация",
+          }).map(([key, label]) => (
+            <button
+              type="button"
+              key={key}
+              className={tab === key ? "on" : ""}
+              aria-pressed={tab === key}
+              onClick={() => show(key)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <section className="studio-body">
+          {tab === "info" ? (
+            <>
+              <div className="studio-info">
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => image.current.click()}
+                    className="studio-img"
+                    aria-label="Выбрать обложку"
+                  >
+                    <img src={url || "/sunset.png"} alt="Обложка" />
+                    <span>
+                      <ImagePlus size={18} />
+                      Обложка
+                    </span>
+                  </button>
+                  <input
+                    type="file"
+                    hidden
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp"
+                    onChange={picture}
+                    ref={image}
+                  />
+                  <button
+                    type="button"
+                    className="cover-borrow"
+                    disabled={busy}
+                    onClick={() => pick(true)}
+                  >
+                    <Images size={17} />
+                    Из другого трека
+                  </button>
+                  {draft.cover && (
+                    <button
+                      type="button"
+                      className="studio-remove"
+                      onClick={() => update({ cover: null })}
+                    >
+                      <Trash2 size={15} />
+                      Убрать
+                    </button>
+                  )}
+                </div>
+                <div className="grid gap-3 min-w-0">
+                  {Object.entries({
+                    title: "Название",
+                    artist: "Исполнитель",
+                    album: "Альбом",
+                  }).map(([key, label]) => (
+                    <label key={key}>
+                      {label}
+                      <input
+                        value={draft[key]}
+                        maxLength={300}
+                        onChange={(e) => update({ [key]: e.target.value })}
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="pill"
+                aria-pressed={draft.favorite}
+                onClick={() => update({ favorite: !draft.favorite })}
+              >
+                <Heart
+                  size={16}
+                  fill={draft.favorite ? "currentColor" : "none"}
+                />
+                {draft.favorite ? "В избранном" : "В избранное"}
+              </button>
+              <p>
+                Изменения сохраняются в медиатеке и в новых ZIP-архивах.
+                Оригинальный файл останется прежним.
+              </p>
+            </>
+          ) : (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  hidden
+                  type="file"
+                  ref={lrc}
+                  accept=".lrc,.txt"
+                  onChange={loadText}
+                />
+                <button
+                  type="button"
+                  className="pill"
+                  onClick={() => lrc.current.click()}
+                >
+                  <FileText size={16} />
+                  LRC или TXT
+                </button>
+                {position && (
+                  <button type="button" className="pill" onClick={stamp}>
+                    <Clock3 size={16} />
+                    Вставить время
+                  </button>
+                )}
+              </div>
+              <textarea
+                aria-label="Текст песни"
+                ref={editor}
+                spellCheck={false}
+                value={text}
+                onChange={(e) => write(e.target.value)}
+                placeholder="Введите текст или вставьте строки с метками [00:12.000]"
+              />
+              <p>
+                Вставьте метку в начало выбранной строки. Для пословной
+                подсветки используйте &lt;00:12.500&gt; перед словом. Пустое
+                поле вернёт автопоиск.
+              </p>
+              <div className="grid grid-cols-2 gap-3">
+                <label>
+                  Смещение, мс
+                  <input
+                    type="number"
+                    min="-10000"
+                    max="10000"
+                    value={draft.offsetMs}
+                    onChange={(e) => update({ offsetMs: e.target.value })}
+                  />
+                </label>
+                <label>
+                  Произношение
+                  <select
+                    value={draft.readingMode}
+                    onChange={(e) => update({ readingMode: e.target.value })}
+                  >
+                    <option value="auto">Авто</option>
+                    <option value="ja">Японский</option>
+                    <option value="off">Выкл.</option>
+                  </select>
+                </label>
+              </div>
+            </>
+          )}
+        </section>
+        {error && <p role="alert">{error}</p>}
+        <div className="flex justify-end gap-3">
+          <button
+            type="button"
+            className="pill"
+            disabled={busy}
+            onClick={close}
+          >
+            Отмена
+          </button>
+          <button className="pill studio-save" disabled={busy}>
+            <Check size={18} />
+            Сохранить
+          </button>
+        </div>
+      </form>
+      {picking && (
+        <CoverLibrary
+          tracks={tracks}
+          track={track}
+          close={() => pick(false)}
+          choose={(cover) => {
+            update({
+              cover: isDiskFile(cover)
+                ? cover
+                : cover.slice(0, cover.size, cover.type),
+            });
+            fail("");
+            pick(false);
+          }}
+        />
+      )}
+    </dialog>
+  );
+}
