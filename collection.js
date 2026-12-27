@@ -1,3 +1,4 @@
+import { tr, CollectionError } from "./i18n.js";
 import { mediaUrl, isDiskFile } from "./desktop";
 import initSqlJs from "sql.js";
 import wasm from "sql.js/dist/sql-wasm-browser.wasm?url";
@@ -24,10 +25,11 @@ class AssetReader extends Reader {
       const r = await fetch(this.url, {
         headers: { Range: "bytes=" + start + "-" + end },
       });
-      if (r.status !== 206) throw Error("Ошибка чтения файла с диска");
+      if (r.status !== 206)
+        throw new CollectionError(tr("Ошибка чтения файла с диска"));
       const part = new Uint8Array(await r.arrayBuffer());
       if (part.length !== end - start + 1)
-        throw Error("Файл изменился во время экспорта");
+        throw new CollectionError(tr("Файл изменился во время экспорта"));
       bytes.set(part, cursor);
       cursor += part.length;
     }
@@ -48,8 +50,8 @@ const images = {
   "image/avif": "avif",
   "image/bmp": "bmp",
 };
-function check(ok, message = "Неверный формат коллекции Melo") {
-  if (!ok) throw new Error(message);
+function check(ok, message = tr("Неверный формат коллекции Melo")) {
+  if (!ok) throw new CollectionError(message);
 }
 function safeName(s) {
   return s.replace(/[\\/:*?"<>|\x00-\x1f]/g, "_").slice(0, 90);
@@ -70,7 +72,7 @@ export async function exportCollection(tracks, offsets, progress) {
   const zip = new ZipWriter(new BlobWriter("application/zip"), { level: 0 });
   check(
     tracks.length > 0 && tracks.length <= 10000,
-    "Выберите от 1 до 10 000 треков",
+    tr("Выберите от 1 до 10 000 треков"),
   );
   try {
     db.run(schema);
@@ -90,7 +92,7 @@ export async function exportCollection(tracks, offsets, progress) {
       if (t.cover)
         check(
           cover && t.cover.size <= 32 * MB,
-          "Недопустимая обложка · " + t.title,
+          tr("Недопустимая обложка · ") + t.title,
         );
       await zip.add(audio, archiveReader(t.file));
       if (cover) await zip.add(cover, archiveReader(t.cover));
@@ -114,7 +116,10 @@ export async function exportCollection(tracks, offsets, progress) {
     }
     db.run("COMMIT");
     const data = db.export();
-    check(data.length <= 64 * MB, "База больше 64 МБ. Выберите меньше треков.");
+    check(
+      data.length <= 64 * MB,
+      tr("База больше 64 МБ. Выберите меньше треков."),
+    );
     await zip.add("melo.sqlite", new BlobReader(new Blob([data])));
     return await zip.close();
   } finally {
@@ -151,7 +156,7 @@ function readRows(SQL, bytes) {
     db.run("PRAGMA trusted_schema=OFF; PRAGMA query_only=ON");
     check(
       db.exec("PRAGMA user_version")[0]?.values[0][0] === 1,
-      "Версия базы Melo не поддерживается",
+      tr("Версия базы Melo не поддерживается"),
     );
     check(
       db.exec(
@@ -191,7 +196,7 @@ function readRows(SQL, bytes) {
       rows.push({ ...r, selected: readLyrics(r.lyrics) });
     }
     stmt.free();
-    check(rows.length, "Коллекция пуста");
+    check(rows.length, tr("Коллекция пуста"));
     return rows;
   } finally {
     db.close();
@@ -232,12 +237,12 @@ export async function openCollection(files, existing) {
     );
     check(
       databases.length === 1,
-      "Выберите ZIP или папку с одной базой melo.sqlite",
+      tr("Выберите ZIP или папку с одной базой melo.sqlite"),
     );
     const dbPath = databases[0],
       root = dbPath.slice(0, -11);
     const dbFile = entries.get(dbPath);
-    check(dbFile.size <= 64 * MB, "База Melo больше 64 МБ");
+    check(dbFile.size <= 64 * MB, tr("База Melo больше 64 МБ"));
     const SQL = await sqlite();
     const rows = readRows(
       SQL,
@@ -251,13 +256,13 @@ export async function openCollection(files, existing) {
     for (const r of rows) {
       check(
         !used.has(r.audio) && entries.get(root + r.audio)?.size === r.bytes,
-        "Отсутствует или изменён файл · " + r.title,
+        tr("Отсутствует или изменён файл · ") + r.title,
       );
       used.add(r.audio);
       if (r.cover) {
         check(
           !used.has(r.cover) && entries.get(root + r.cover)?.size <= 32 * MB,
-          "Проверьте обложку · " + r.title,
+          tr("Проверьте обложку · ") + r.title,
         );
         used.add(r.cover);
       }
@@ -278,7 +283,7 @@ export async function openCollection(files, existing) {
             current?.file ?? (await entries.get(root + r.audio).read());
           check(
             data.size === r.bytes,
-            "Размер аудио не совпадает · " + r.title,
+            tr("Размер аудио не совпадает · ") + r.title,
           );
           const file =
             current?.file ??

@@ -1,3 +1,4 @@
+import { tr, languages } from "./i18n.js";
 import React, { useMemo } from "react";
 import {
   House,
@@ -32,15 +33,15 @@ const routes = [
 export function Dock({ page, go }) {
   const [ref, replay] = useDock(page);
   return (
-    <nav ref={ref} className="dock" aria-label="Навигация">
+    <nav ref={ref} className="dock" aria-label={tr("Навигация")}>
       <i aria-hidden="true" />
       {routes.map(([key, title, Icon]) => (
         <button
           key={key}
           data-page={key}
           aria-current={page === key ? "page" : undefined}
-          title={title}
-          aria-label={title}
+          title={tr(title)}
+          aria-label={tr(title)}
           onClick={() => {
             if (page === key) replay();
             else go(key);
@@ -48,7 +49,7 @@ export function Dock({ page, go }) {
         >
           <Icon size={22} strokeWidth={1.9} />
           <span>
-            <b>{title}</b>
+            <b>{tr(title)}</b>
           </span>
         </button>
       ))}
@@ -69,18 +70,18 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
   const hero = recent[0] || track;
   return (
     <>
-      <div className="hero">
+      <div className="hero" data-empty={!hero.file}>
         <div>
           <small>
             <AudioLines size={17} />{" "}
-            {hero.file ? "Снова в эфире" : "Твоя музыка"}
+            {hero.file ? tr("Снова в эфире") : tr("Твоя музыка")}
           </small>
-          <h1>{hero.file ? hero.title : "Добро пожаловать в Melo"}</h1>
+          <h1>{hero.file ? hero.title : tr("Добро пожаловать в Melo")}</h1>
           <p>
             {hero.file
               ? [hero.artist, hero.album].filter(Boolean).join(" · ") ||
-                "Из медиатеки"
-              : "Добавь треки или перетащи сюда папку с музыкой."}
+                tr("Из медиатеки")
+              : tr("Добавь треки или перетащи сюда папку с музыкой.")}
           </p>
           <button
             className="pill"
@@ -89,12 +90,12 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
             {hero.file ? (
               <>
                 <Play size={18} fill="currentColor" />
-                Слушать
+                {tr("Слушать ")}
               </>
             ) : (
               <>
                 <Plus size={20} />
-                Добавить музыку
+                {tr("Добавить музыку ")}
               </>
             )}
           </button>
@@ -107,15 +108,15 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
           )}
         </div>
       </div>
-      <h2>Быстрый доступ</h2>
+      <h2>{tr("Быстрый доступ")}</h2>
       <div className="shortcuts">
         {[
-          ["Избранное", Heart, favorites.length, "favorites"],
-          ["Недавние", History, null, "history"],
-          ["Альбомы", Disc3, null, "albums"],
-          ["Исполнители", MicVocal, null, "artists"],
-          ["Плейлисты", ListMusic, lists.length, "lists"],
-          ["Статистика", ChartNoAxesColumn, null, "stats"],
+          [tr("Избранное"), Heart, favorites.length, "favorites"],
+          [tr("Недавние"), History, null, "history"],
+          [tr("Альбомы"), Disc3, null, "albums"],
+          [tr("Исполнители"), MicVocal, null, "artists"],
+          [tr("Плейлисты"), ListMusic, lists.length, "lists"],
+          [tr("Статистика"), ChartNoAxesColumn, null, "stats"],
         ].map(([name, Icon, n, id]) => (
           <button
             key={id}
@@ -130,8 +131,8 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
         ))}
       </div>
       {[
-        [recent, "Недавно слушали"],
-        [newest, "Недавно добавлены"],
+        [recent, tr("Недавно слушали")],
+        [newest, tr("Недавно добавлены")],
       ].map(
         ([items, label]) =>
           items.length > 0 && (
@@ -142,7 +143,7 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
                   <button key={t.id} onClick={() => launch(t)}>
                     <Art file={t.cover} />
                     <b>{t.title}</b>
-                    <small>{t.artist || "Без исполнителя"}</small>
+                    <small>{t.artist || tr("Без исполнителя")}</small>
                   </button>
                 ))}
               </div>
@@ -153,6 +154,8 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
   );
 }
 function Preferences({
+  locale,
+  switchLanguage,
   design,
   setDesign,
   eq,
@@ -168,25 +171,59 @@ function Preferences({
 }) {
   return (
     <div className="preferences">
+      <section className="interface-settings">
+        <label>
+          {tr("Язык")}
+          <select
+            aria-label={tr("Язык")}
+            value={locale}
+            onChange={(e) => switchLanguage(e.target.value)}
+          >
+            {Object.entries(languages).map(([code, label]) => (
+              <option key={code} lang={code} value={code}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <div role="group" aria-label={tr("Тема")}>
+          <span>{tr("Тема")}</span>
+          {[
+            ["dark", tr("Тёмная")],
+            ["light", tr("Светлая")],
+          ].map(([mode, title]) => (
+            <button
+              key={mode}
+              data-scheme-choice={mode}
+              className="pill"
+              aria-pressed={(design.mode || "dark") === mode}
+              onClick={() => setDesign({ ...design, mode })}
+            >
+              {title}
+            </button>
+          ))}
+        </div>
+      </section>
       <section>
-        <h2>Оформление</h2>
+        <h2>{tr("Оформление")}</h2>
         <Design value={design} set={setDesign} />
       </section>
       <section>
-        <h2>Эквалайзер</h2>
+        <h2>{tr("Эквалайзер")}</h2>
         <Equalizer values={eq} set={setEq} />
       </section>
       <Backups state={backups} />
       <section>
-        <h3>Приложение</h3>
+        <h3>{tr("Приложение")}</h3>
         <div className="chips">
           {!!folders.length && (
             <button className="pill" onClick={refresh}>
-              Обновить папки · {folders.length}
+              {tr("Обновить папки · ")}
+              {folders.length}
             </button>
           )}
           <button className="pill" onClick={about}>
-            О приложении
+            {tr("О приложении ")}
           </button>
           {onlineUpdates && (
             <button
@@ -194,7 +231,7 @@ function Preferences({
               disabled={!!updating}
               onClick={() => runUpdate(false)}
             >
-              Проверить обновления
+              {tr("Проверить обновления ")}
             </button>
           )}
           {windowsDesktop && (
@@ -203,7 +240,7 @@ function Preferences({
               disabled={!!updating}
               onClick={() => runUpdate(true)}
             >
-              Обновить из файла
+              {tr("Обновить из файла ")}
             </button>
           )}
         </div>
@@ -212,21 +249,11 @@ function Preferences({
   );
 }
 export function Workspace(props) {
-  const {
-    page,
-    tracks,
-    lists,
-    setLists,
-    log,
-    launch,
-    renderRow,
-    view,
-    section,
-  } = props;
+  const { page, tracks, lists, setLists, log, launch, renderRow, view } = props;
   return (
     <div role="main" className="workspace" key={page}>
       <div className="desk">
-        {page !== "home" && <h1>{routes.find((r) => r[0] === page)[1]}</h1>}
+        {page !== "home" && <h1>{tr(routes.find((r) => r[0] === page)[1])}</h1>}
         {page === "home" ? (
           <Home {...props} />
         ) : page === "settings" ? (
@@ -234,6 +261,7 @@ export function Workspace(props) {
         ) : (
           <LibraryView
             key={view}
+            locale={props.locale}
             start={page === "lists" ? "lists" : view}
             {...{ tracks, lists, setLists, log, launch, renderRow }}
           />
@@ -264,19 +292,21 @@ export function Bar({
   return (
     <footer className="now">
       <div className="song-info">
-        <button onClick={expand} title="Открыть плеер">
+        <button onClick={expand} title={tr("Открыть плеер")}>
           <img crossOrigin="anonymous" src={cover} onLoad={applyCover} alt="" />
           <span>
-            <b>{active ? track.title : "Открыть плеер"}</b>
+            <b>{active ? track.title : tr("Открыть плеер")}</b>
             <small>
-              {active ? track.artist || "Без исполнителя" : "Melo · демо"}
+              {active
+                ? track.artist || tr("Без исполнителя")
+                : tr("Melo · демо")}
             </small>
           </span>
         </button>
         {active && (
           <button
             aria-pressed={!!track.favorite}
-            title="Избранное"
+            title={tr("Избранное")}
             onClick={favorite}
           >
             <Heart size={18} fill={track.favorite ? "currentColor" : "none"} />
@@ -285,12 +315,12 @@ export function Bar({
       </div>
       <div className="transport">
         <div>
-          <button title="Предыдущий" onClick={() => step(-1)}>
+          <button title={tr("Предыдущий")} onClick={() => step(-1)}>
             <SkipBack size={20} fill="currentColor" />
           </button>
           <button
             className="play"
-            title={playing ? "Пауза" : "Воспроизвести"}
+            title={playing ? tr("Пауза") : tr("Воспроизвести")}
             onClick={toggle}
           >
             {playing ? (
@@ -299,7 +329,7 @@ export function Bar({
               <Play size={19} fill="currentColor" />
             )}
           </button>
-          <button title="Следующий" onClick={() => step(1)}>
+          <button title={tr("Следующий")} onClick={() => step(1)}>
             <SkipForward size={20} fill="currentColor" />
           </button>
         </div>
@@ -307,7 +337,7 @@ export function Bar({
           <small>{clock(time)}</small>
           <input
             type="range"
-            aria-label="Позиция"
+            aria-label={tr("Позиция")}
             max={duration || 1}
             step=".1"
             value={time}
@@ -318,22 +348,22 @@ export function Bar({
         </div>
       </div>
       <div className="bar-tools">
-        <button title="Очередь" onClick={queue}>
+        <button title={tr("Очередь")} onClick={queue}>
           <ListMusic size={20} />
         </button>
-        <button title="Звук" onClick={() => level(volume ? 0 : 0.72)}>
+        <button title={tr("Звук")} onClick={() => level(volume ? 0 : 0.72)}>
           {volume ? <Volume2 size={20} /> : <VolumeX size={20} />}
         </button>
         <input
           type="range"
-          aria-label="Громкость"
+          aria-label={tr("Громкость")}
           max="1"
           step=".01"
           value={volume}
           style={{ "--p": 100 * volume + "%" }}
           onChange={(e) => level(+e.target.value)}
         />
-        <button title="Развернуть плеер" onClick={expand}>
+        <button title={tr("Развернуть плеер")} onClick={expand}>
           <ChevronUp />
         </button>
       </div>

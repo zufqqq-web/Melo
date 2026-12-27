@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { useMemo, useState, useEffect } from "react";
 import { del, setMany, values } from "idb-keyval";
 import { createLibrary } from "./libraryState";
@@ -18,11 +19,11 @@ export async function loadLibrary(notify) {
   const [items, settings, roots] = await Promise.all([
     values(),
     loadPreferences().catch(() => {
-      notify("Не удалось прочитать настройки Melo");
+      notify(tr("Не удалось прочитать настройки Melo"));
       return null;
     }),
     restoreSources().catch(() => {
-      notify("Не удалось восстановить доступ к папкам");
+      notify(tr("Не удалось восстановить доступ к папкам"));
       return [];
     }),
   ]);
@@ -57,7 +58,7 @@ export function usePreferences(
     const save = () =>
       !sessionStorage.getItem("melo.restoring") &&
       savePreferences(settings).catch(() =>
-        notify("Не удалось сохранить настройки Melo"),
+        notify(tr("Не удалось сохранить настройки Melo")),
       );
     const timer = setTimeout(save, 150);
     window.addEventListener("pagehide", save);

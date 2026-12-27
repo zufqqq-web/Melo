@@ -14,16 +14,27 @@ export function coverTheme(image) {
   const pixels = ctx.getImageData(0, 0, 64, 64).data;
   const source = sourceColorFromImageBytes(pixels);
   const {
-    schemes: { dark },
+    schemes: { dark, light },
     palettes,
   } = themeFromSourceColor(source);
   return {
-    "--accent": hexFromArgb(dark.primary),
-    "--on-accent": hexFromArgb(dark.onPrimary),
-    "--highlight": hexFromArgb(palettes.primary.tone(88)),
-    "--surface": hexFromArgb(palettes.neutral.tone(7)),
-    "--panel": hexFromArgb(palettes.neutralVariant.tone(19)),
-    "--ink": hexFromArgb(palettes.neutral.tone(97)),
-    "--secondary": hexFromArgb(dark.onSurfaceVariant),
+    light: {
+      "--accent": hexFromArgb(light.primary),
+      "--on-accent": hexFromArgb(light.onPrimary),
+      "--highlight": hexFromArgb(palettes.primary.tone(34)),
+      "--surface": hexFromArgb(palettes.neutral.tone(98)),
+      "--panel": hexFromArgb(palettes.neutralVariant.tone(91)),
+      "--ink": hexFromArgb(light.onSurface),
+      "--secondary": hexFromArgb(light.onSurfaceVariant),
+    },
+    dark: {
+      "--accent": hexFromArgb(dark.primary),
+      "--on-accent": hexFromArgb(dark.onPrimary),
+      "--highlight": hexFromArgb(palettes.primary.tone(88)),
+      "--surface": hexFromArgb(palettes.neutral.tone(7)),
+      "--panel": hexFromArgb(palettes.neutralVariant.tone(19)),
+      "--ink": hexFromArgb(palettes.neutral.tone(97)),
+      "--secondary": hexFromArgb(dark.onSurfaceVariant),
+    },
   };
 }

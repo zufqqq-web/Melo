@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useReadings } from "./readings";
 import { lyricIndex, lookup, parseRecord } from "./music";
@@ -60,12 +61,12 @@ const Lyrics = React.memo(function Lyrics({
         }
         update({
           error: r?.instrumental
-            ? "Инструментальная композиция"
-            : "Текст не найден",
+            ? tr("Инструментальная композиция")
+            : tr("Текст не найден"),
         });
       })
       .catch(() => {
-        if (live) update({ error: "LRCLIB недоступен" });
+        if (live) update({ error: tr("LRCLIB недоступен") });
       })
       .finally(() => clearTimeout(timeout));
     return () => {
@@ -82,9 +83,16 @@ const Lyrics = React.memo(function Lyrics({
     retry,
     track.selectedLyrics,
   ]);
+  const demoLines = React.useMemo(
+    () =>
+      track.file
+        ? null
+        : poem.map((line) => ({ ...line, text: tr(line.text) })),
+    [track],
+  );
   const lines = track.selectedLyrics
     ? result.lines
-    : local || (!track.file ? poem : result?.lines);
+    : local || (!track.file ? demoLines : result?.lines);
 
   const readings = useReadings(
     lines,
@@ -228,7 +236,7 @@ const Lyrics = React.memo(function Lyrics({
             ) : (
               <ArrowDown size={18} />
             )}
-            Синхронизировать
+            {tr("Синхронизировать ")}
           </button>
         )}
       </div>
@@ -248,15 +256,15 @@ const Lyrics = React.memo(function Lyrics({
     );
   return (
     <div className="m-auto text-center">
-      <p>{result?.error || "Ищем текст в LRCLIB…"}</p>
+      <p>{result?.error || tr("Ищем текст в LRCLIB…")}</p>
       {result && (
         <div className="mt-5 flex flex-wrap gap-2 justify-center">
           <button className="pill" onClick={manual}>
             <Search size={18} />
-            Найти вручную
+            {tr("Найти вручную ")}
           </button>
           <button className="pill" onClick={open}>
-            Выбрать .lrc
+            {tr("Выбрать .lrc ")}
           </button>
         </div>
       )}

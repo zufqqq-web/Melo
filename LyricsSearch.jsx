@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Search,
@@ -85,10 +86,12 @@ export default function LyricsSearch({ track, duration, close, choose }) {
       if (pending.current === controller)
         setError(
           err.message === "rate-limit"
-            ? "Слишком много запросов. Повторите поиск чуть позже."
+            ? tr("Слишком много запросов. Повторите поиск чуть позже.")
             : err.message === "no-lyrics"
-              ? "Запись найдена, но в ней нет текста."
-              : "Не удалось связаться с LRCLIB. Проверьте соединение и повторите поиск.",
+              ? tr("Запись найдена, но в ней нет текста.")
+              : tr(
+                  "Не удалось связаться с LRCLIB. Проверьте соединение и повторите поиск.",
+                ),
         );
     } finally {
       clearTimeout(timer);
@@ -111,56 +114,57 @@ export default function LyricsSearch({ track, duration, close, choose }) {
       <div className="finder-content">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h2 id="finder-title">Поиск в LRCLIB</h2>
+            <h2 id="finder-title">{tr("Поиск в LRCLIB")}</h2>
             <p className="text-sm mt-1">
-              Длительность трека · {clock(duration)}
+              {tr("Длительность трека · ")}
+              {clock(duration)}
             </p>
           </div>
-          <button className="icon" aria-label="Закрыть" onClick={close}>
+          <button className="icon" aria-label={tr("Закрыть")} onClick={close}>
             <X />
           </button>
         </div>
         <div
           className="filters flex gap-2"
           role="group"
-          aria-label="Способ поиска"
+          aria-label={tr("Способ поиска")}
         >
           <button aria-pressed={!byId} onClick={() => switchMode(false)}>
-            По названию
+            {tr("По названию ")}
           </button>
           <button aria-pressed={byId} onClick={() => switchMode(true)}>
-            По ID
+            {tr("По ID ")}
           </button>
         </div>
         <form onSubmit={submit}>
           {byId ? (
             <label className="col-span-2">
-              ID записи LRCLIB
+              {tr("ID записи LRCLIB ")}
               <input
                 required
                 inputMode="numeric"
                 value={id}
                 onChange={(e) => setId(e.target.value)}
-                placeholder="Например, 123456"
+                placeholder={tr("Например, 123456")}
               />
             </label>
           ) : (
             <>
               <label>
-                Название трека
+                {tr("Название трека ")}
                 <input
                   required
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Введите название"
+                  placeholder={tr("Введите название")}
                 />
               </label>
               <label>
-                Исполнитель
+                {tr("Исполнитель ")}
                 <input
                   value={artist}
                   onChange={(e) => setArtist(e.target.value)}
-                  placeholder="Необязательно"
+                  placeholder={tr("Необязательно")}
                 />
               </label>
             </>
@@ -171,21 +175,25 @@ export default function LyricsSearch({ track, duration, close, choose }) {
             ) : (
               <Search size={19} />
             )}
-            Найти
+            {tr("Найти ")}
           </button>
         </form>
         <div aria-live="polite" className="finder-status">
           {error ||
             (loading
-              ? "Ищем тексты…"
+              ? tr("Ищем тексты…")
               : results === null
                 ? byId
-                  ? "Введите номер записи LRCLIB. Можно со знаком #."
-                  : "Уточните название и исполнителя или ищите только по названию."
+                  ? tr("Введите номер записи LRCLIB. Можно со знаком #.")
+                  : tr(
+                      "Уточните название и исполнителя или ищите только по названию.",
+                    )
                 : !results.length
                   ? byId
-                    ? "Запись с таким ID не найдена. Проверьте номер."
-                    : "Текстов не найдено. Попробуйте убрать исполнителя или уточнение в скобках."
+                    ? tr("Запись с таким ID не найдена. Проверьте номер.")
+                    : tr(
+                        "Текстов не найдено. Попробуйте убрать исполнителя или уточнение в скобках.",
+                      )
                   : null)}
         </div>
         {results?.length > 0 && (
@@ -204,14 +212,19 @@ export default function LyricsSearch({ track, duration, close, choose }) {
                         aria-pressed={filter === key}
                         onClick={() => setFilter(key)}
                       >
-                        {key === "all" ? "Все" : types[key][1]} · {count}
+                        {key === "all" ? tr("Все") : tr(types[key][1])} ·{" "}
+                        {count}
                       </button>
                     )
                   );
                 })}
               </div>
             )}
-            <div className="matches" key={filter} aria-label="Найденные тексты">
+            <div
+              className="matches"
+              key={filter}
+              aria-label={tr("Найденные тексты")}
+            >
               {visible.map((hit) => {
                 const [Glyph, label] = types[hit.type];
                 const selected = hit.id === track.selectedLyrics?.id;
@@ -235,7 +248,9 @@ export default function LyricsSearch({ track, duration, close, choose }) {
                       <span className="artist">
                         {[hit.artist, hit.album].filter(Boolean).join(" · ")}
                       </span>
-                      <span className={"sync sync-" + hit.type}>{label}</span>
+                      <span className={"sync sync-" + hit.type}>
+                        {tr(label)}
+                      </span>
                       <span className="ml-2 text-xs tabular-nums">
                         ID {hit.id}
                       </span>

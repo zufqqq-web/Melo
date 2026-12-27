@@ -1,3 +1,4 @@
+import { tr, language } from "./i18n.js";
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import {
   ArrowLeft,
@@ -42,17 +43,29 @@ export const colors = {
 export function appearance(options, automatic) {
   const [, accent, on, surface, panel] = colors[options.theme] || colors.cover;
   return {
-    ...(on
-      ? {
-          "--accent": accent,
-          "--on-accent": on,
-          "--surface": surface,
-          "--panel": panel,
-          "--highlight": accent,
-          "--secondary": "#dbd7df",
-          "--ink": "#fffbff",
-        }
-      : automatic),
+    ...(options.mode === "light"
+      ? on
+        ? {
+            "--accent": on,
+            "--on-accent": "#ffffff",
+            "--highlight": on,
+            "--surface": "color-mix(in srgb," + accent + " 12%,white)",
+            "--panel": "color-mix(in srgb," + accent + " 31%,white)",
+            "--ink": "#1d1b20",
+            "--secondary": "#49454f",
+          }
+        : automatic.light
+      : on
+        ? {
+            "--accent": accent,
+            "--on-accent": on,
+            "--surface": surface,
+            "--panel": panel,
+            "--highlight": accent,
+            "--secondary": "#dbd7df",
+            "--ink": "#fffbff",
+          }
+        : automatic.dark),
     "--text-scale": options.scale / 100,
   };
 }
@@ -76,7 +89,11 @@ export function Sheet({ title, close, children }) {
       <div>
         <div className="sheet-top">
           <h2>{title}</h2>
-          <button aria-label="Закрыть" className="icon muted" onClick={close}>
+          <button
+            aria-label={tr("Закрыть")}
+            className="icon muted"
+            onClick={close}
+          >
             <X />
           </button>
         </div>
@@ -89,7 +106,7 @@ export function Design({ value, set }) {
   const change = (data) => set({ ...value, ...data });
   return (
     <div className="design">
-      <h3>Цветовая тема</h3>
+      <h3>{tr("Цветовая тема")}</h3>
       <div className="swatches">
         {Object.entries(colors).map(([key, [label, c]]) => (
           <button
@@ -107,33 +124,36 @@ export function Design({ value, set }) {
             >
               {key === value.theme && <Check />}
             </span>
-            {label}
+            {tr(label)}
           </button>
         ))}
       </div>
       <div className="sample" style={{ textAlign: value.align || "left" }}>
-        <div>Тают крыши вдали</div>
-        <b>Солнце тонет в волнах</b>
-        <div>Небо цвета огня</div>
+        <div>{tr("Тают крыши вдали")}</div>
+        <b>{tr("Солнце тонет в волнах")}</b>
+        <div>{tr("Небо цвета огня")}</div>
       </div>
-      <h3>Размер текста · {value.scale}%</h3>
+      <h3>
+        {tr("Размер текста · ")}
+        {value.scale}%
+      </h3>
       <input
         type="range"
         min="70"
         max="150"
         step="5"
-        aria-label="Размер текста"
+        aria-label={tr("Размер текста")}
         value={value.scale}
         style={{ "--p": (value.scale - 70) / 0.8 + "%" }}
         onChange={(e) => change({ scale: +e.target.value })}
       />
-      <h3>Расположение текста</h3>
+      <h3>{tr("Расположение текста")}</h3>
       <div className="chips">
         {[
-          ["", "Авто"],
-          ["left", "Слева"],
-          ["center", "По центру"],
-          ["right", "Справа"],
+          ["", tr("Авто")],
+          ["left", tr("Слева")],
+          ["center", tr("По центру")],
+          ["right", tr("Справа")],
         ].map(([align, name]) => (
           <button
             className="pill"
@@ -159,7 +179,7 @@ export function Equalizer({ values, set }) {
             aria-pressed={values.every((x, i) => x === gains[i])}
             onClick={() => set(gains)}
           >
-            {name}
+            {tr(name)}
           </button>
         ))}
       </div>
@@ -172,8 +192,8 @@ export function Equalizer({ values, set }) {
             </output>
             <input
               type="range"
-              aria-label={bands[i] + " Гц"}
-              aria-valuetext={gain + " дБ"}
+              aria-label={bands[i] + tr(" Гц")}
+              aria-valuetext={gain + tr(" дБ")}
               min="-12"
               max="12"
               value={gain}
@@ -182,12 +202,16 @@ export function Equalizer({ values, set }) {
                 set(values.map((x, j) => (j === i ? +e.target.value : x)))
               }
             />
-            <span>{bands[i] >= 1000 ? bands[i] / 1000 + "к" : bands[i]}</span>
+            <span>
+              {bands[i] >= 1000 ? bands[i] / 1000 + tr("к") : bands[i]}
+            </span>
           </label>
         ))}
       </div>
       <small>
-        Частота в Гц · усиление от −12 до +12 дБ. Выбери «Ровный» для сброса.
+        {tr(
+          "Частота в Гц · усиление от −12 до +12 дБ. Выбери «Ровный» для сброса. ",
+        )}
       </small>
     </div>
   );
@@ -226,13 +250,13 @@ function Stats({ log, byId, launch }) {
     [
       Clock3,
       Math.floor(seconds / 3600) +
-        " ч " +
+        tr(" ч ") +
         Math.floor((seconds % 3600) / 60) +
-        " мин",
-      "Время",
+        tr(" мин"),
+      tr("Время"),
     ],
-    [Headphones, count, "Прослушивания"],
-    [ChartNoAxesColumn, items.length, "Разных треков"],
+    [Headphones, count, tr("Прослушивания")],
+    [ChartNoAxesColumn, items.length, tr("Разных треков")],
   ];
   return (
     <>
@@ -245,7 +269,7 @@ function Stats({ log, byId, launch }) {
           </div>
         ))}
       </div>
-      <h3>Чаще всего звучат</h3>
+      <h3>{tr("Чаще всего звучат")}</h3>
       {items.slice(0, 10).map((t) => {
         const song = byId.get(t.id);
         return (
@@ -253,14 +277,14 @@ function Stats({ log, byId, launch }) {
             key={t.id}
             title={song?.title || t.title}
             caption={
-              (t.artist || "Без исполнителя") +
+              (t.artist || tr("Без исполнителя")) +
               " · " +
               t.count +
-              " просл. · " +
+              tr(" просл. · ") +
               Math.floor(t.seconds / 60) +
-              " мин " +
+              tr(" мин ") +
               Math.floor(t.seconds % 60) +
-              " с"
+              tr(" с")
             }
             cover={song?.cover}
             onClick={song && (() => launch(song))}
@@ -306,19 +330,20 @@ function LibraryBrowser({
         : ["artists", "albums"].includes(section)
           ? groupTracks(tracks, section)
           : [],
-    [tracks, section, lists, byId],
+    [tracks, section, lists, byId, language()],
   );
   const group = groups.find((g) => g.key === key);
-  const matches = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
+  const needle = query.toLowerCase().trim();
+  const matches = (s) => !needle || s.toLowerCase().includes(needle);
   const all = section === "tracks" || section === "favorites";
   const subset = useMemo(
     () =>
       (editing || all ? tracks : group?.items || []).filter(
         (t) =>
           (section !== "favorites" || t.favorite) &&
-          matches([t.title, t.artist, t.album].join(" ")),
+          (!needle || matches([t.title, t.artist, t.album].join(" "))),
       ),
-    [editing, section, tracks, group, query],
+    [editing, section, tracks, group, needle],
   );
   function open(k) {
     select(k);
@@ -371,7 +396,7 @@ function LibraryBrowser({
                 setSection(k);
               }}
             >
-              {label}
+              {tr(label)}
             </button>
           ))}
       </div>
@@ -384,7 +409,7 @@ function LibraryBrowser({
               <div className="group-head">
                 <button
                   className="icon muted"
-                  aria-label="Назад"
+                  aria-label={tr("Назад")}
                   onClick={() => open(null)}
                 >
                   <ArrowLeft />
@@ -402,11 +427,11 @@ function LibraryBrowser({
                       }}
                     >
                       {editing ? <Check size={18} /> : <PenLine size={18} />}
-                      {editing ? "Готово" : "Изменить"}
+                      {editing ? tr("Готово") : tr("Изменить")}
                     </button>
                     <button
                       className="icon"
-                      aria-label="Удалить плейлист"
+                      aria-label={tr("Удалить плейлист")}
                       onClick={() => ask(!deleting)}
                     >
                       <Trash2 size={18} />
@@ -419,14 +444,14 @@ function LibraryBrowser({
                     onClick={() => launch(group.items[0], group)}
                   >
                     <Play size={16} />
-                    Слушать
+                    {tr("Слушать ")}
                   </button>
                 )}
               </div>
             )}
             {deleting && (
               <div className="group-head">
-                Удалить плейлист без удаления треков?
+                {tr("Удалить плейлист без удаления треков? ")}
                 <button
                   className="pill"
                   onClick={() => {
@@ -434,15 +459,18 @@ function LibraryBrowser({
                     open(null);
                   }}
                 >
-                  Удалить
+                  {tr("Удалить ")}
                 </button>
                 <button className="pill" onClick={() => ask(false)}>
-                  Отмена
+                  {tr("Отмена ")}
                 </button>
               </div>
             )}
             {playlist && !group && initial && (
-              <p>Выбери плейлисты для трека «{initial.title}»</p>
+              <p>
+                {tr("Выбери плейлисты для трека «")}
+                {initial.title}»
+              </p>
             )}
             {playlist && (!group || editing) && (
               <form
@@ -457,8 +485,8 @@ function LibraryBrowser({
                 }
               >
                 <input
-                  aria-label="Название плейлиста"
-                  placeholder="Название плейлиста"
+                  aria-label={tr("Название плейлиста")}
+                  placeholder={tr("Название плейлиста")}
                   value={name}
                   maxLength={80}
                   onChange={(e) => rename(e.target.value)}
@@ -467,13 +495,15 @@ function LibraryBrowser({
                   className="pill"
                   disabled={!name.trim() || name.trim() === group?.title}
                 >
-                  {group ? "Переименовать" : "Создать"}
+                  {group ? tr("Переименовать") : tr("Создать")}
                 </button>
               </form>
             )}
             <input
               type="search"
-              placeholder={editing ? "Найти трек для добавления" : "Поиск"}
+              placeholder={
+                editing ? tr("Найти трек для добавления") : tr("Поиск")
+              }
               value={query}
               onChange={(e) => search(e.target.value)}
             />
@@ -485,10 +515,10 @@ function LibraryBrowser({
               ) : (
                 <p>
                   {query
-                    ? "Треки не найдены"
+                    ? tr("Треки не найдены")
                     : section === "favorites"
-                      ? "Отмечай любимые треки сердечком"
-                      : "Добавь музыку в медиатеку"}
+                      ? tr("Отмечай любимые треки сердечком")
+                      : tr("Добавь музыку в медиатеку")}
                 </p>
               )
             ) : section === "history" ? (
@@ -500,16 +530,16 @@ function LibraryBrowser({
                       key={t.at + "-" + i}
                       title={t.title}
                       caption={
-                        new Date(t.at).toLocaleString("ru-RU") +
+                        new Date(t.at).toLocaleString(language()) +
                         " · " +
-                        (t.artist || "Без исполнителя")
+                        (t.artist || tr("Без исполнителя"))
                       }
                       cover={song?.cover}
                       onClick={song && (() => launch(song))}
                     />
                   );
                 })}
-                {!history.length && <p>Нет прослушиваний</p>}
+                {!history.length && <p>{tr("Нет прослушиваний")}</p>}
               </>
             ) : group ? (
               <>
@@ -523,7 +553,7 @@ function LibraryBrowser({
                         <Entry
                           key={t.id}
                           title={t.title}
-                          caption={t.artist || "Без исполнителя"}
+                          caption={t.artist || tr("Без исполнителя")}
                           cover={t.cover}
                           onClick={editing ? toggle : () => launch(t, group)}
                         >
@@ -534,8 +564,8 @@ function LibraryBrowser({
                                 aria-pressed={inList}
                                 aria-label={
                                   inList
-                                    ? "Убрать из плейлиста"
-                                    : "Добавить в плейлист"
+                                    ? tr("Убрать из плейлиста")
+                                    : tr("Добавить в плейлист")
                                 }
                                 onClick={toggle}
                               >
@@ -545,7 +575,7 @@ function LibraryBrowser({
                               <>
                                 <button
                                   className="icon"
-                                  aria-label="Выше"
+                                  aria-label={tr("Выше")}
                                   disabled={group.ids[0] === t.id}
                                   onClick={() => move(t.id, -1)}
                                 >
@@ -553,7 +583,7 @@ function LibraryBrowser({
                                 </button>
                                 <button
                                   className="icon"
-                                  aria-label="Ниже"
+                                  aria-label={tr("Ниже")}
                                   disabled={group.ids.at(-1) === t.id}
                                   onClick={() => move(t.id, 1)}
                                 >
@@ -561,7 +591,7 @@ function LibraryBrowser({
                                 </button>
                                 <button
                                   className="icon"
-                                  aria-label="Убрать из плейлиста"
+                                  aria-label={tr("Убрать из плейлиста")}
                                   onClick={toggle}
                                 >
                                   <X size={17} />
@@ -576,10 +606,10 @@ function LibraryBrowser({
                 {!subset.length && (
                   <p>
                     {!tracks.length
-                      ? "Сначала добавь музыку в медиатеку"
+                      ? tr("Сначала добавь музыку в медиатеку")
                       : editing || query
-                        ? "Треки не найдены"
-                        : "Нажми «Изменить», чтобы добавить музыку"}
+                        ? tr("Треки не найдены")
+                        : tr("Нажми «Изменить», чтобы добавить музыку")}
                   </p>
                 )}
               </>
@@ -593,7 +623,7 @@ function LibraryBrowser({
                       title={g.title}
                       caption={
                         (g.subtitle ? g.subtitle + " · " : "") +
-                        "Треков · " +
+                        tr("Треков · ") +
                         g.items.length
                       }
                       cover={g.items.find((t) => t.cover)?.cover}
@@ -624,8 +654,8 @@ function LibraryBrowser({
                           }
                         >
                           {g.ids.includes(initial.id)
-                            ? "Добавлено"
-                            : "Добавить"}
+                            ? tr("Добавлено")
+                            : tr("Добавить")}
                         </button>
                       )}
                     </Entry>
@@ -633,8 +663,8 @@ function LibraryBrowser({
                 {!groups.length && (
                   <p>
                     {playlist
-                      ? "Создай свой первый плейлист"
-                      : "Добавь музыку, чтобы увидеть медиатеку"}
+                      ? tr("Создай свой первый плейлист")
+                      : tr("Добавь музыку, чтобы увидеть медиатеку")}
                   </p>
                 )}
               </>

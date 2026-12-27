@@ -23,7 +23,21 @@
         !!a.src &&
         localStorage.getItem("melo.design") === result.expectedDesign;
       delete result.expectedDesign;
-      result.ok = result.ok && result.recovery;
+      result.restoredInterface =
+        document.documentElement.lang === "en" &&
+        !!el('.shell[data-scheme="light"]');
+      result.ok = result.ok && result.recovery && result.restoredInterface;
+      el('[data-page="settings"]').click();
+      const select = await find(() => el(".interface-settings select"));
+      select.value = "ru";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      el('[data-scheme-choice="dark"]').click();
+      await find(
+        () =>
+          document.documentElement.lang === "ru" &&
+          JSON.parse(localStorage.getItem("melo.design")).mode === "dark",
+      );
+
       await window.__TAURI_INTERNALS__.invoke("finish", { result });
       return;
     }
@@ -169,12 +183,45 @@
       ).click();
     await click("[data-back]");
     await dock("settings");
+    const changeLocale = async (code, title) => {
+      const select = await find(() => el(".interface-settings select"));
+      select.value = code;
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+      await find(
+        () =>
+          document.documentElement.lang === code &&
+          el(".desk h1")?.textContent === title &&
+          localStorage.getItem("melo.language") === code,
+      );
+    };
+    await a.play();
+    const start = a.currentTime;
+    await click('[data-scheme-choice="light"]');
+    await find(() => getComputedStyle(el(".shell")).colorScheme === "light");
+    for (const [code, title] of [
+      ["en", "Settings"],
+      ["uz", "Sozlamalar"],
+      ["kk", "Баптаулар"],
+      ["ru", "Настройки"],
+    ])
+      await changeLocale(code, title);
+    await find(() => a.currentTime > start);
+    result.locales = !a.paused && el("audio") === a;
+    a.pause();
+    await click('[data-scheme-choice="dark"]');
+    result.themes = !!(await find(() => el('.shell[data-scheme="dark"]')));
     await button("Мята");
     await button("Справа");
     await find(() => el('[data-align="right"]'));
     await click(".song-info button");
     await find(() => el(".current"));
     result.design = getComputedStyle(el(".current")).textAlign === "right";
+    await click('[title="Ещё"]');
+    await click(".menu button:first-child");
+    await find(() => el("dialog.sheet[open]")?.innerText.includes("Проверка"));
+    await click('dialog.sheet [aria-label="Закрыть"]');
+    await find(() => !el("dialog.sheet"));
+
     await click("[data-back]");
     await find(() => el(".now"));
     await button("По обложке");
@@ -247,6 +294,8 @@
       result.about &&
       result.collection &&
       result.queue &&
+      result.locales &&
+      result.themes &&
       result.layout &&
       result.clean &&
       result.floating &&
@@ -260,6 +309,11 @@
     if (result.ok) {
       await click("[data-back]");
       await dock("settings");
+      await changeLocale("en", "Settings");
+      await click('[data-scheme-choice="light"]');
+      await find(
+        () => JSON.parse(localStorage.getItem("melo.design")).mode === "light",
+      );
       const save = await find(() => el(".backup button:not(:disabled)"));
       save.click();
       await delay(500);
@@ -269,6 +323,7 @@
       result.expectedDesign = localStorage.getItem("melo.design");
       sessionStorage.setItem("smoke-restore", JSON.stringify(result));
       localStorage.setItem("melo.design", "{}");
+      localStorage.setItem("melo.language", "ru");
       window.confirm = () => true;
       restore.click();
       await delay(4000);

@@ -300,6 +300,7 @@ pub async fn import_audio(
     app: AppHandle,
     source: Source,
     batches: Channel<Batch>,
+    language: Option<String>,
 ) -> Result<Summary> {
     tauri::async_runtime::spawn_blocking(move || {
         let mut g = grants(&app)?;
@@ -312,7 +313,15 @@ pub async fn import_audio(
                 let picked = app
                     .dialog()
                     .file()
-                    .add_filter("Музыка, обложки и LRC", &filter)
+                    .add_filter(
+                        match language.as_deref() {
+                            Some("en") => "Music, artwork and LRC",
+                            Some("uz") => "Musiqa, muqovalar va LRC",
+                            Some("kk") => "Музыка, мұқабалар және LRC",
+                            _ => "Музыка, обложки и LRC",
+                        },
+                        &filter,
+                    )
                     .blocking_pick_files();
                 for file in picked.unwrap_or_default() {
                     let path = dunce::canonicalize(file.into_path().map_err(err)?).map_err(err)?;

@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { mediaUrl, releaseUrl, isDiskFile } from "./desktop";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -67,12 +68,12 @@ function CoverLibrary({ tracks, track, choose, close }) {
       <div className="flex items-center gap-3">
         <Images className="accent" />
         <h2 id="covers-heading" className="flex-1">
-          Обложки треков
+          {tr("Обложки треков ")}
         </h2>
         <button
           type="button"
           className="icon"
-          aria-label="Закрыть обложки"
+          aria-label={tr("Закрыть обложки")}
           onClick={close}
         >
           <X />
@@ -80,8 +81,8 @@ function CoverLibrary({ tracks, track, choose, close }) {
       </div>
       <input
         type="search"
-        aria-label="Поиск обложки"
-        placeholder="Трек, исполнитель или альбом"
+        aria-label={tr("Поиск обложки")}
+        placeholder={tr("Трек, исполнитель или альбом")}
         value={query}
         onChange={(e) => search(e.target.value)}
       />
@@ -92,8 +93,8 @@ function CoverLibrary({ tracks, track, choose, close }) {
         {!matches.length && (
           <p className="p-4 text-center">
             {candidates.length
-              ? "Совпадений нет"
-              : "У других треков пока нет обложек."}
+              ? tr("Совпадений нет")
+              : tr("У других треков пока нет обложек.")}
           </p>
         )}
       </div>
@@ -158,7 +159,7 @@ export default function Studio({
       bitmap.close();
       update({ cover: file });
     } catch {
-      fail("Выберите изображение JPG, PNG или WebP до 32 МБ.");
+      fail(tr("Выберите изображение JPG, PNG или WebP до 32 МБ."));
     } finally {
       wait(false);
     }
@@ -172,7 +173,7 @@ export default function Studio({
       write(await file.text());
       fail("");
     } catch {
-      fail("Не удалось прочитать текст. Выберите LRC или TXT до 4 МБ.");
+      fail(tr("Не удалось прочитать текст. Выберите LRC или TXT до 4 МБ."));
     }
   }
   function stamp() {
@@ -197,7 +198,7 @@ export default function Studio({
     if (busy) return;
     if (!draft.title.trim()) {
       show("info");
-      fail("Укажите название трека.");
+      fail(tr("Укажите название трека."));
       return;
     }
     if (
@@ -206,7 +207,7 @@ export default function Studio({
       Math.abs(draft.offsetMs) > 10000
     ) {
       show("lyrics");
-      fail("Смещение должно быть от −10 000 до 10 000 мс.");
+      fail(tr("Смещение должно быть от −10 000 до 10 000 мс."));
       return;
     }
     try {
@@ -221,7 +222,7 @@ export default function Studio({
         ...changes,
       });
     } catch (err) {
-      fail(err.message || "Ошибка сохранения");
+      fail(err.message || tr("Ошибка сохранения"));
       wait(false);
     }
   }
@@ -239,13 +240,13 @@ export default function Studio({
         <div className="flex items-center gap-3">
           <AudioLines className="accent" />
           <h2 className="flex-1" id="studio-heading">
-            Студия треков
+            {tr("Студия треков ")}
           </h2>
           <button
             type="button"
             disabled={busy}
             className="icon"
-            aria-label="Закрыть"
+            aria-label={tr("Закрыть")}
             onClick={close}
           >
             <X />
@@ -253,8 +254,8 @@ export default function Studio({
         </div>
         <div className="tabs flex">
           {Object.entries({
-            info: "Данные",
-            lyrics: "Текст и синхронизация",
+            info: tr("Данные"),
+            lyrics: tr("Текст и синхронизация"),
           }).map(([key, label]) => (
             <button
               type="button"
@@ -276,12 +277,12 @@ export default function Studio({
                     type="button"
                     onClick={() => image.current.click()}
                     className="studio-img"
-                    aria-label="Выбрать обложку"
+                    aria-label={tr("Выбрать обложку")}
                   >
-                    <img src={url || "/sunset.png"} alt="Обложка" />
+                    <img src={url || "/sunset.png"} alt={tr("Обложка")} />
                     <span>
                       <ImagePlus size={18} />
-                      Обложка
+                      {tr("Обложка ")}
                     </span>
                   </button>
                   <input
@@ -298,7 +299,7 @@ export default function Studio({
                     onClick={() => pick(true)}
                   >
                     <Images size={17} />
-                    Из другого трека
+                    {tr("Из другого трека ")}
                   </button>
                   {draft.cover && (
                     <button
@@ -307,15 +308,15 @@ export default function Studio({
                       onClick={() => update({ cover: null })}
                     >
                       <Trash2 size={15} />
-                      Убрать
+                      {tr("Убрать ")}
                     </button>
                   )}
                 </div>
                 <div className="grid gap-3 min-w-0">
                   {Object.entries({
-                    title: "Название",
-                    artist: "Исполнитель",
-                    album: "Альбом",
+                    title: tr("Название"),
+                    artist: tr("Исполнитель"),
+                    album: tr("Альбом"),
                   }).map(([key, label]) => (
                     <label key={key}>
                       {label}
@@ -338,11 +339,12 @@ export default function Studio({
                   size={16}
                   fill={draft.favorite ? "currentColor" : "none"}
                 />
-                {draft.favorite ? "В избранном" : "В избранное"}
+                {draft.favorite ? tr("В избранном") : tr("В избранное")}
               </button>
               <p>
-                Изменения сохраняются в медиатеке и в новых ZIP-архивах.
-                Оригинальный файл останется прежним.
+                {tr(
+                  "Изменения сохраняются в медиатеке и в новых ZIP-архивах. Оригинальный файл останется прежним. ",
+                )}
               </p>
             </>
           ) : (
@@ -361,31 +363,33 @@ export default function Studio({
                   onClick={() => lrc.current.click()}
                 >
                   <FileText size={16} />
-                  LRC или TXT
+                  {tr("LRC или TXT ")}
                 </button>
                 {position && (
                   <button type="button" className="pill" onClick={stamp}>
                     <Clock3 size={16} />
-                    Вставить время
+                    {tr("Вставить время ")}
                   </button>
                 )}
               </div>
               <textarea
-                aria-label="Текст песни"
+                aria-label={tr("Текст песни")}
                 ref={editor}
                 spellCheck={false}
                 value={text}
                 onChange={(e) => write(e.target.value)}
-                placeholder="Введите текст или вставьте строки с метками [00:12.000]"
+                placeholder={tr(
+                  "Введите текст или вставьте строки с метками [00:12.000]",
+                )}
               />
               <p>
-                Вставьте метку в начало выбранной строки. Для пословной
-                подсветки используйте &lt;00:12.500&gt; перед словом. Пустое
-                поле вернёт автопоиск.
+                {tr(
+                  "Вставьте метку в начало выбранной строки. Для пословной подсветки используйте <00:12.500> перед словом. Пустое поле вернёт автопоиск. ",
+                )}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <label>
-                  Смещение, мс
+                  {tr("Смещение, мс ")}
                   <input
                     type="number"
                     min="-10000"
@@ -395,14 +399,14 @@ export default function Studio({
                   />
                 </label>
                 <label>
-                  Произношение
+                  {tr("Произношение ")}
                   <select
                     value={draft.readingMode}
                     onChange={(e) => update({ readingMode: e.target.value })}
                   >
-                    <option value="auto">Авто</option>
-                    <option value="ja">Японский</option>
-                    <option value="off">Выкл.</option>
+                    <option value="auto">{tr("Авто")}</option>
+                    <option value="ja">{tr("Японский")}</option>
+                    <option value="off">{tr("Выкл.")}</option>
                   </select>
                 </label>
               </div>
@@ -417,11 +421,11 @@ export default function Studio({
             disabled={busy}
             onClick={close}
           >
-            Отмена
+            {tr("Отмена ")}
           </button>
           <button className="pill studio-save" disabled={busy}>
             <Check size={18} />
-            Сохранить
+            {tr("Сохранить ")}
           </button>
         </div>
       </form>

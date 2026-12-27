@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { parse } from "yaml";
 
 function timedLines(lines) {
@@ -64,7 +65,8 @@ export function parseRecord(record) {
 
 // Lines are ordered by time. Equal timestamps select the last matching line.
 export function lyricIndex(lines, now) {
-  let low = 0, high = lines.length;
+  let low = 0,
+    high = lines.length;
   while (low < high) {
     const mid = (low + high) >>> 1;
     if (lines[mid].time <= now) low = mid + 1;
@@ -338,7 +340,9 @@ export function editedLyrics(text) {
       );
     if (unmarked)
       throw Error(
-        "Добавьте метки времени ко всем строкам или уберите их для обычного текста.",
+        tr(
+          "Добавьте метки времени ко всем строкам или уберите их для обычного текста.",
+        ),
       );
     return { lrc: raw, selectedLyrics: null };
   }

@@ -1,3 +1,4 @@
+import { tr, language, changeLanguage } from "./i18n.js";
 import {
   desktop,
   windowsDesktop,
@@ -59,6 +60,7 @@ import {
 import { readTrack, trackId, parseLrc } from "./music";
 import "./fonts/google-sans.css";
 import "./style.css";
+import "./appearance.css";
 import { PictureInPicture2, ListPlus, Expand } from "lucide-react";
 import { LibraryView, Sheet, appearance } from "./Explore";
 import { useStored, useListening, useEqualizer, useMini } from "./usePlayer";
@@ -123,21 +125,26 @@ function Row({ item, active, choose, remove, edit, addTo }) {
         <span className="min-w-0">
           <b className="block truncate">{item.title}</b>
           <small className="block truncate">
-            {item.artist || "Неизвестный исполнитель"}
+            {item.artist || tr("Неизвестный исполнитель")}
           </small>
         </span>
       </button>
       <small>{item.duration ? clock(item.duration) : ""}</small>
       <Icon
         icon={ListPlus}
-        label="Добавить в плейлист"
+        label={tr("Добавить в плейлист")}
         size={18}
         onClick={addTo}
       />
-      <Icon icon={Pencil} label="Редактировать трек" onClick={edit} size={17} />
+      <Icon
+        icon={Pencil}
+        label={tr("Редактировать трек")}
+        onClick={edit}
+        size={17}
+      />
       <Icon
         icon={Trash2}
-        label="Удалить из медиатеки"
+        label={tr("Удалить из медиатеки")}
         onClick={remove}
         size={18}
       />
@@ -150,15 +157,16 @@ function Offset({ value, change }) {
   return (
     <div className="offset">
       <div className="flex items-center justify-between">
-        <span>Смещение текста</span>
+        <span>{tr("Смещение текста")}</span>
         <output>
           {value > 0 ? "+" : ""}
-          {value} мс
+          {value}
+          {tr(" мс ")}
         </output>
         <Icon
           size={17}
           icon={RotateCcw}
-          label="Сбросить смещение"
+          label={tr("Сбросить смещение")}
           onClick={() => adjust(0)}
         />
       </div>
@@ -166,11 +174,11 @@ function Offset({ value, change }) {
         <Icon
           size={18}
           icon={Minus}
-          label="Раньше на 50 мс"
+          label={tr("Раньше на 50 мс")}
           onClick={() => adjust(value - 50)}
         />
         <input
-          aria-label="Смещение текста"
+          aria-label={tr("Смещение текста")}
           type="range"
           min="-10000"
           max="10000"
@@ -182,13 +190,13 @@ function Offset({ value, change }) {
         <Icon
           size={18}
           icon={Plus}
-          label="Позже на 50 мс"
+          label={tr("Позже на 50 мс")}
           onClick={() => adjust(value + 50)}
         />
       </div>
       <div className="flex justify-between text-xs opacity-75">
-        <span>Раньше</span>
-        <span>Позже</span>
+        <span>{tr("Раньше")}</span>
+        <span>{tr("Позже")}</span>
       </div>
     </div>
   );
@@ -227,6 +235,13 @@ function useCurrentCallback(fn) {
   return React.useCallback((...args) => callback.current(...args), []);
 }
 function App() {
+  const [locale, setLocale] = useState(language);
+  function switchLanguage(code) {
+    const saved = changeLanguage(code);
+    setLocale(language());
+    notify(saved ? "" : tr("Не удалось сохранить настройки Melo"));
+  }
+
   const audio = useRef(),
     folder = useRef(),
     input = useRef(),
@@ -245,8 +260,8 @@ function App() {
   const [tracks, store] = useLibrary(),
     [id, select] = useState("demo");
   const track = useMemo(
-    () => tracks.find((t) => t.id === id) || demo,
-    [tracks, id],
+    () => tracks.find((t) => t.id === id) || { ...demo, title: tr(demo.title) },
+    [tracks, id, locale],
   );
   const about = useRef(null);
   const cover = useCover(track.cover) || "/sunset.png";
@@ -319,6 +334,10 @@ function App() {
     { theme: "cover", scale: 100, align: "" },
     notify,
   );
+  const playerStyle = useMemo(
+    () => ({ ...appearance(design, theme), "--line-align": design.align }),
+    [design, theme],
+  );
   const [eq, setEq, activate] = useEqualizer(audio, notify);
   const [mini, toggleMini] = useMini(notify);
   const log = useListening(audio, track, notify);
@@ -326,7 +345,10 @@ function App() {
   const activeList = lists.find((l) => l.key === scope?.key);
   const ids = activeList?.ids ?? (scope?.playlist ? null : scope?.ids);
   const sequence = useMemo(() => queueFor(tracks, ids), [tracks, ids]);
-  const scoped = sequence !== tracks && sequence.includes(track);
+  const scoped = useMemo(
+    () => sequence !== tracks && sequence.includes(track),
+    [sequence, tracks, track],
+  );
   const order = scoped ? sequence : tracks;
   const scopeTitle = activeList?.title || scope?.title;
   const closeSheet = () => openSheet(null);
@@ -369,7 +391,7 @@ function App() {
     try {
       localStorage.setItem("melo.offsets", JSON.stringify(next));
     } catch {
-      notify("Смещение действует до перезагрузки");
+      notify(tr("Смещение действует до перезагрузки"));
     }
   }
 
@@ -403,7 +425,7 @@ function App() {
           );
         markRestored(true);
       })
-      .catch(() => notify("Хранилище браузера недоступно"));
+      .catch(() => notify(tr("Хранилище браузера недоступно")));
     const change = () => expand(!!document.fullscreenElement);
     document.addEventListener("fullscreenchange", change);
     return () => document.removeEventListener("fullscreenchange", change);
@@ -419,7 +441,7 @@ function App() {
   }, [volume]);
   const start = React.useCallback(() => {
     audio.current.play().catch((e) => {
-      if (e.name !== "AbortError") notify("Не удалось воспроизвести файл");
+      if (e.name !== "AbortError") notify(tr("Не удалось воспроизвести файл"));
     });
   }, []);
   React.useLayoutEffect(() => {
@@ -528,51 +550,50 @@ function App() {
     }
     choose(order[(i + delta + n) % n]);
   }
-  useEffect(() => {
-    function key(e) {
-      if (document.querySelector("dialog[open]")) return;
-      if (e.code === "Space") {
-        if (
-          e.defaultPrevented ||
-          e.isComposing ||
-          e.ctrlKey ||
-          e.altKey ||
-          e.metaKey ||
-          e.target.isContentEditable ||
-          e.target.matches('textarea, select, input:not([type="range"])')
-        )
-          return;
-        e.preventDefault();
-        if (!e.repeat) toggle();
+  const key = React.useEffectEvent((e) => {
+    if (document.querySelector("dialog[open]")) return;
+    if (e.code === "Space") {
+      if (
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.ctrlKey ||
+        e.altKey ||
+        e.metaKey ||
+        e.target.isContentEditable ||
+        e.target.matches('textarea, select, button, input:not([type="range"])')
+      )
+        return;
+      e.preventDefault();
+      if (!e.repeat) toggle();
+      return;
+    }
+    if (e.key === "Escape") {
+      if (mini) {
+        toggleMini();
         return;
       }
-      if (document.querySelector("dialog[open]")) return;
-      if (e.key === "Escape") {
-        if (mini) {
-          toggleMini();
-          return;
-        }
-        if (focus) {
-          setMode(0);
-          return;
-        }
-        if (page === "player" && !menu && !editingOffset && !small)
-          go(previous);
-        show(false);
-        editOffset(false);
-        collapse(false);
+      if (focus) {
+        setMode(0);
+        return;
       }
-      if (["INPUT", "BUTTON"].includes(e.target.tagName)) return;
-      if (e.key === "ArrowRight") seek(time + 5);
-      if (e.key === "ArrowLeft") seek(time - 5);
+      if (page === "player" && !menu && !editingOffset && !small) go(previous);
+      show(false);
+      editOffset(false);
+      collapse(false);
     }
+    if (["INPUT", "BUTTON", "SELECT", "TEXTAREA"].includes(e.target.tagName))
+      return;
+    if (e.key === "ArrowRight") seek(time + 5);
+    if (e.key === "ArrowLeft") seek(time - 5);
+  });
+  useEffect(() => {
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
-  });
+  }, []);
   function patch(t, data) {
     store
       .edit(t.id, data)
-      .catch(() => notify("Не удалось сохранить изменения трека"));
+      .catch(() => notify(tr("Не удалось сохранить изменения трека")));
   }
   const rememberLyrics = React.useCallback(
     (selectedLyrics) => patch(track, { selectedLyrics }),
@@ -597,27 +618,36 @@ function App() {
     updateMelo(false, true)
       .then((message) => {
         setOnlineUpdates(message !== null);
-        if (message) notify(message);
+        if (message?.startsWith("version:"))
+          notify(
+            tr("Доступна Melo") +
+              " " +
+              message.slice(8) +
+              " · " +
+              tr("Настройки") +
+              " → " +
+              tr("Проверить обновления"),
+          );
       })
       .catch(() => setOnlineUpdates(true));
   }, []);
 
   async function runUpdate(file) {
     show(false);
-    if (importing.current) return notify("Дождитесь завершения импорта");
+    if (importing.current) return notify(tr("Дождитесь завершения импорта"));
     if (updating) return;
-    setUpdating(file ? "Проверка пакета Melo…" : "Обновление Melo…");
+    setUpdating(file ? tr("Проверка пакета Melo…") : tr("Обновление Melo…"));
     try {
-      notify(await updateMelo(file));
+      notify(tr(await updateMelo(file)));
     } catch (error) {
-      notify(String(error));
+      notify(tr(String(error)));
     } finally {
       setUpdating("");
     }
   }
   async function add(files, fromFolder = false) {
     if (!restored || importing.current || collection || backups.busy)
-      return notify("Дождитесь завершения загрузки");
+      return notify(tr("Дождитесь завершения загрузки"));
     const items = Array.from(files);
     if (
       (items.length === 1 && /\.zip$/i.test(items[0].name)) ||
@@ -627,7 +657,7 @@ function App() {
       return;
     }
     importing.current = true;
-    setProgress("Импорт музыки…");
+    setProgress(tr("Импорт музыки…"));
     try {
       await importFiles(items, fromFolder);
     } finally {
@@ -638,16 +668,18 @@ function App() {
   async function importFiles(files, fromFolder) {
     const all = Array.from(files),
       texts = all.filter((f) => /\.lrc$/i.test(f.name));
+    const textFiles = new Set(texts);
     const songs = all.filter(
       (f) =>
-        !texts.includes(f) &&
+        !textFiles.has(f) &&
         (f.type.startsWith("audio/") ||
           /\.(mp3|ogg|wav|flac|m4a|aac|opus)$/i.test(f.name)),
     );
     if (!songs.length && !texts.length)
-      return notify("Выберите аудиофайл или .lrc");
+      return notify(tr("Выберите аудиофайл или .lrc"));
 
-    if (fromFolder && !songs.length) return notify("В папке нет аудиофайлов");
+    if (fromFolder && !songs.length)
+      return notify(tr("В папке нет аудиофайлов"));
     const path = (f) => (fromFolder ? f.webkitRelativePath : f.name);
     const base = (f) =>
       path(f)
@@ -665,7 +697,7 @@ function App() {
       );
     for (const [i, file] of songs.entries()) {
       if (songs.length > 1)
-        setProgress("Импорт музыки · " + (i + 1) + " / " + songs.length);
+        setProgress(tr("Импорт музыки · ") + (i + 1) + " / " + songs.length);
       const id = trackId(file);
       if (seen.has(id)) continue;
       seen.add(id);
@@ -704,8 +736,8 @@ function App() {
         else skipped++;
       }
     if (skipped)
-      notify("Не удалось прочитать или сопоставить файлы · " + skipped);
-    else if (fromFolder) notify("Треков в папке · " + added.length);
+      notify(tr("Не удалось прочитать или сопоставить файлы · ") + skipped);
+    else if (fromFolder) notify(tr("Треков в папке · ") + added.length);
     if (added.length) {
       const saved = await store.commit((current) =>
         mergeBatch(current, added, existing),
@@ -721,7 +753,7 @@ function App() {
   }
 
   const remove = useCurrentCallback(async (t) => {
-    if (importing.current) return notify("Дождитесь завершения импорта");
+    if (importing.current) return notify(tr("Дождитесь завершения импорта"));
     try {
       const rest = await store.remove(t.id);
       setLists((old) =>
@@ -729,15 +761,16 @@ function App() {
       );
       select((current) => (current === t.id ? rest[0]?.id || "demo" : current));
       await forgetAudio(t.file).catch(() =>
-        notify("Не удалось обновить список файлов"),
+        notify(tr("Не удалось обновить список файлов")),
       );
     } catch {
-      notify("Ошибка удаления");
+      notify(tr("Ошибка удаления"));
     }
   });
   const rows = useMemo(() => {
     if (!queue || focus || page !== "player") return [];
     const needle = query.toLowerCase();
+    if (!needle && !fav) return order;
     return order.filter(
       (t) =>
         (!fav || t.favorite) &&
@@ -754,7 +787,7 @@ function App() {
         item={t}
         active={t === track}
         choose={() => launch(t)}
-        addTo={() => openSheet({ type: "library", initial: t })}
+        addTo={() => openSheet(t)}
         edit={() => editTrack(t.id)}
         remove={() => remove(t)}
       />
@@ -771,10 +804,10 @@ function App() {
     const writes = [];
     try {
       setProgress(
-        source === "refresh" ? "Обновляем папки…" : "Выберите музыку…",
+        source === "refresh" ? tr("Обновляем папки…") : tr("Выберите музыку…"),
       );
       const summary = await importNative(source, (batch, done, total) => {
-        setProgress("Чтение треков · " + done + " / " + total);
+        setProgress(tr("Чтение треков · ") + done + " / " + total);
         const added = batch.map((item) => {
           const old = existing.get(item.id);
           if (old)
@@ -819,13 +852,13 @@ function App() {
       if ((await Promise.all(writes)).includes(false))
         throw Error("IndexedDB write failed");
       if (summary.skipped)
-        notify("Недоступных файлов или папок · " + summary.skipped);
+        notify(tr("Недоступных файлов или папок · ") + summary.skipped);
       else if (first || source === "refresh")
-        notify("Добавлено треков · " + count);
+        notify(tr("Добавлено треков · ") + count);
     } catch (error) {
       await Promise.all(writes);
       console.error(error);
-      notify("Не удалось импортировать музыку");
+      notify(tr("Не удалось импортировать музыку"));
     } finally {
       setProgress("");
       importing.current = false;
@@ -835,7 +868,7 @@ function App() {
 
   const upload = (e) => {
     add(e.target.files, e.target === folder.current).catch(() =>
-      notify("Ошибка чтения файла"),
+      notify(tr("Ошибка чтения файла")),
     );
     e.target.value = "";
   };
@@ -845,7 +878,7 @@ function App() {
     <Icon
       icon={playing ? Pause : Play}
       fill
-      label={playing ? "Пауза" : "Воспроизвести"}
+      label={playing ? tr("Пауза") : tr("Воспроизвести")}
       size={32}
       cls="play"
       ref={playButton}
@@ -862,10 +895,11 @@ function App() {
             : "shell browsing"
       }
       data-mode={mode}
+      data-scheme={design.mode === "light" ? "light" : "dark"}
       data-fixed={design.theme !== "cover"}
       data-align={design.align}
       data-playing={playing}
-      style={{ ...appearance(design, theme), "--line-align": design.align }}
+      style={playerStyle}
       onClick={() => show(false)}
       onDragOver={(e) => {
         e.preventDefault();
@@ -880,7 +914,7 @@ function App() {
         const task = entries.some((e) => e.isDirectory)
           ? droppedFiles(entries).then((files) => add(files, true))
           : add(e.dataTransfer.files);
-        task.catch(() => notify("Ошибка импорта"));
+        task.catch(() => notify(tr("Ошибка импорта")));
       }}
     >
       <Backdrop cover={cover} />
@@ -902,7 +936,7 @@ function App() {
         onEnded={() => step(1, true)}
         onError={(e) => {
           if (e.target.hasAttribute("src"))
-            notify("Формат аудио не поддерживается");
+            notify(tr("Формат аудио не поддерживается"));
         }}
       />
       <input
@@ -932,13 +966,13 @@ function App() {
           {page === "player" && (
             <button className="pill" data-back onClick={() => go(previous)}>
               <ChevronDown size={19} />
-              Назад
+              {tr("Назад ")}
             </button>
           )}
           {desktop && (
             <Icon
               icon={PictureInPicture2}
-              label="Мини-плеер"
+              label={tr("Мини-плеер")}
               onClick={() => {
                 collapse(false);
                 toggleMini();
@@ -949,48 +983,50 @@ function App() {
             <>
               <Icon
                 icon={Library}
-                label="Коллекция Melo"
+                label={tr("Коллекция Melo")}
                 cls="collection"
                 disabled={!restored || !!progress || backups.busy}
                 onClick={() => openCollection([])}
               />
               <button
                 className="pill folder"
-                aria-label="Добавить папку"
-                title="Добавить папку с музыкой"
+                aria-label={tr("Добавить папку")}
+                title={tr("Добавить папку с музыкой")}
                 onClick={() =>
                   desktop ? nativePick("folder") : folder.current.click()
                 }
               >
                 <FolderOpen size={20} />
-                <span>Папка</span>
+                <span>{tr("Папка")}</span>
               </button>
               <button
                 className="pill add-music"
-                aria-label="Добавить музыку"
+                aria-label={tr("Добавить музыку")}
                 onClick={open}
               >
                 <Plus size={20} />
-                <span className="add-caption">Добавить музыку</span>
+                <span className="add-caption">{tr("Добавить музыку")}</span>
               </button>
             </>
           )}
           <Icon
             icon={full ? Minimize : Maximize}
-            label="Полноэкранный режим"
+            label={tr("Полноэкранный режим")}
             cls="muted"
             size={19}
             onClick={() =>
               (full
                 ? document.exitFullscreen()
                 : document.documentElement.requestFullscreen()
-              ).catch(() => notify("Полный экран недоступен"))
+              ).catch(() => notify(tr("Полный экран недоступен")))
             }
           />
         </div>
       </header>
       <div className="workspace-host" hidden={page === "player" || mini}>
         <Workspace
+          locale={locale}
+          switchLanguage={switchLanguage}
           view={view}
           section={(k) => go("library", k)}
           key={previous}
@@ -1054,7 +1090,7 @@ function App() {
                 className="art"
                 disabled={focus}
                 onClick={() => collapse(!small)}
-                aria-label={small ? "Открыть плеер" : "Свернуть плеер"}
+                aria-label={small ? tr("Открыть плеер") : tr("Свернуть плеер")}
               >
                 <img
                   key={cover}
@@ -1066,7 +1102,7 @@ function App() {
                       e.currentTarget.src = "/sunset.png";
                     setTheme({});
                   }}
-                  alt="Обложка трека"
+                  alt={tr("Обложка трека")}
                 />
                 <ChevronDown />
               </button>
@@ -1076,13 +1112,13 @@ function App() {
                     {track.title}
                   </h1>
                   <p className="truncate">
-                    {track.artist || "Неизвестный исполнитель"}
-                    {!track.file && " · Демо без звука"}
+                    {track.artist || tr("Неизвестный исполнитель")}
+                    {!track.file && tr(" · Демо без звука")}
                   </p>
                 </div>
                 <Icon
                   icon={Heart}
-                  label="Избранное"
+                  label={tr("Избранное")}
                   fill={track.favorite}
                   size={25}
                   cls={track.favorite ? "accent" : ""}
@@ -1090,18 +1126,22 @@ function App() {
                     track.file
                       ? patch(track, { favorite: !track.favorite })
                       : notify(
-                          "Добавьте музыку, чтобы сохранить её в избранном",
+                          tr("Добавьте музыку, чтобы сохранить её в избранном"),
                         )
                   }
                 />
               </div>
               {mini && (
-                <Icon icon={Expand} label="Вернуть окно" onClick={toggleMini} />
+                <Icon
+                  icon={Expand}
+                  label={tr("Вернуть окно")}
+                  onClick={toggleMini}
+                />
               )}
               <div className="timeline">
                 <input
                   type="range"
-                  aria-label="Позиция"
+                  aria-label={tr("Позиция")}
                   min="0"
                   max={duration || 1}
                   step=".01"
@@ -1117,13 +1157,13 @@ function App() {
               <div className="controls flex justify-between items-center">
                 <Icon
                   icon={Shuffle}
-                  label="Перемешать"
+                  label={tr("Перемешать")}
                   cls={random ? "accent" : "dim"}
                   onClick={() => mix(!random)}
                 />
                 <Icon
                   icon={SkipBack}
-                  label="Назад"
+                  label={tr("Назад")}
                   fill
                   size={28}
                   onClick={() => step(-1)}
@@ -1131,7 +1171,7 @@ function App() {
                 {control}
                 <Icon
                   icon={SkipForward}
-                  label="Вперёд"
+                  label={tr("Вперёд")}
                   fill
                   size={28}
                   onClick={() => step(1)}
@@ -1139,9 +1179,11 @@ function App() {
                 <Icon
                   icon={repeat === 2 ? Repeat1 : Repeat}
                   label={
-                    ["Повтор выключен", "Повтор очереди", "Повтор трека"][
-                      repeat
-                    ]
+                    [
+                      tr("Повтор выключен"),
+                      tr("Повтор очереди"),
+                      tr("Повтор трека"),
+                    ][repeat]
                   }
                   cls={repeat ? "accent" : "dim"}
                   onClick={() => loop((repeat + 1) % 3)}
@@ -1150,13 +1192,13 @@ function App() {
               <div className="volume flex items-center justify-center gap-2">
                 <Icon
                   icon={volume ? Volume2 : VolumeX}
-                  label="Звук"
+                  label={tr("Звук")}
                   size={19}
                   onClick={() => level(volume ? 0 : 0.72)}
                 />
                 <input
                   type="range"
-                  aria-label="Громкость"
+                  aria-label={tr("Громкость")}
                   min="0"
                   max="1"
                   step=".01"
@@ -1177,19 +1219,19 @@ function App() {
                     onClick={() => tab(false)}
                   >
                     <Mic2 size={18} />
-                    Текст
+                    {tr("Текст ")}
                   </button>
                   <button
                     className={queue ? "on" : ""}
                     onClick={() => tab(true)}
                   >
                     <ListMusic size={19} />
-                    Очередь
+                    {tr("Очередь ")}
                   </button>
                 </div>
                 <Icon
                   icon={Ellipsis}
-                  label="Ещё"
+                  label={tr("Ещё")}
                   onClick={(e) => {
                     e.stopPropagation();
                     show(!menu);
@@ -1198,19 +1240,15 @@ function App() {
                 {menu && (
                   <div className="menu">
                     {track.file && (
-                      <button
-                        onClick={() =>
-                          openSheet({ type: "library", initial: track })
-                        }
-                      >
+                      <button onClick={() => openSheet(track)}>
                         <ListPlus />
-                        Добавить в плейлист
+                        {tr("Добавить в плейлист ")}
                       </button>
                     )}
                     {track.file && (
                       <button onClick={() => editTrack(track.id)}>
                         <Pencil />
-                        Студия треков
+                        {tr("Студия треков ")}
                       </button>
                     )}
                     <button
@@ -1220,7 +1258,7 @@ function App() {
                       }}
                     >
                       <Timer />
-                      Смещение текста
+                      {tr("Смещение текста ")}
                     </button>
                     {track.file && (
                       <button
@@ -1236,18 +1274,20 @@ function App() {
                         }
                       >
                         <Languages />
-                        Произношение ·{" "}
+                        {tr("Произношение ·")}{" "}
                         {
-                          { auto: "Авто", ja: "Японский", off: "Выкл." }[
-                            track.readingMode || "auto"
-                          ]
+                          {
+                            auto: tr("Авто"),
+                            ja: tr("Японский"),
+                            off: tr("Выкл."),
+                          }[track.readingMode || "auto"]
                         }
                       </button>
                     )}
                     {track.file && (
                       <button onClick={manual}>
                         <Search />
-                        Поиск в LRCLIB
+                        {tr("Поиск в LRCLIB ")}
                       </button>
                     )}
                     {track.selectedLyrics && track.lrc && (
@@ -1258,12 +1298,12 @@ function App() {
                         }}
                       >
                         <FileText />
-                        Вернуть свой .lrc
+                        {tr("Вернуть свой .lrc ")}
                       </button>
                     )}
                     <button onClick={showLrc}>
                       <FileText />
-                      Загрузить .lrc
+                      {tr("Загрузить .lrc ")}
                     </button>
                     {track.file && (
                       <button
@@ -1274,7 +1314,7 @@ function App() {
                         }}
                       >
                         <RefreshCw />
-                        Повторить автопоиск
+                        {tr("Повторить автопоиск ")}
                       </button>
                     )}
                   </div>
@@ -1288,14 +1328,14 @@ function App() {
                   <div className="flex items-center gap-3">
                     <Search size={19} />
                     <input
-                      placeholder="Поиск по медиатеке"
+                      placeholder={tr("Поиск по медиатеке")}
                       className="min-w-0 flex-1"
                       value={query}
                       onChange={(e) => search(e.target.value)}
                     />
                     <Icon
                       icon={Heart}
-                      label="Только избранное"
+                      label={tr("Только избранное")}
                       fill={fav}
                       cls={fav ? "accent" : ""}
                       onClick={() => filter(!fav)}
@@ -1305,10 +1345,10 @@ function App() {
                     <div className="scope">
                       <b>{scopeTitle}</b>
                       <button
-                        aria-label="Вернуть всю очередь"
+                        aria-label={tr("Вернуть всю очередь")}
                         onClick={() => setScope(null)}
                       >
-                        Все треки
+                        {tr("Все треки ")}
                       </button>
                     </div>
                   )}
@@ -1321,9 +1361,7 @@ function App() {
                             item={t}
                             active={t === track}
                             choose={() => choose(t)}
-                            addTo={() =>
-                              openSheet({ type: "library", initial: t })
-                            }
+                            addTo={() => openSheet(t)}
                             edit={() => editTrack(t.id)}
                             remove={() => remove(t)}
                           />
@@ -1333,10 +1371,10 @@ function App() {
                     {!rows.length && (
                       <div className="py-16 text-center opacity-75">
                         {tracks.length ? (
-                          "Треки не найдены"
+                          tr("Треки не найдены")
                         ) : (
                           <button onClick={open}>
-                            Перетащите сюда музыку или выберите файлы
+                            {tr("Перетащите сюда музыку или выберите файлы ")}
                           </button>
                         )}
                       </div>
@@ -1361,10 +1399,18 @@ function App() {
           <button
             className="corner-mode"
             title={
-              ["Скрыть интерфейс", "Только текст", "Вернуть интерфейс"][mode]
+              [
+                tr("Скрыть интерфейс"),
+                tr("Только текст"),
+                tr("Вернуть интерфейс"),
+              ][mode]
             }
             aria-label={
-              ["Скрыть интерфейс", "Только текст", "Вернуть интерфейс"][mode]
+              [
+                tr("Скрыть интерфейс"),
+                tr("Только текст"),
+                tr("Вернуть интерфейс"),
+              ][mode]
             }
             onClick={() => {
               show(false);
@@ -1385,10 +1431,10 @@ function App() {
       )}
       <dialog ref={about} className="about" aria-labelledby="about-title">
         <div className="flex items-center justify-between">
-          <h2 id="about-title">О приложении</h2>
+          <h2 id="about-title">{tr("О приложении")}</h2>
           <Icon
             icon={X}
-            label="Закрыть"
+            label={tr("Закрыть")}
             onClick={() => about.current.close()}
           />
         </div>
@@ -1397,17 +1443,22 @@ function App() {
           <div>
             <strong>Melo</strong>
             <p>
-              Версия {version} ·{" "}
-              {windowsDesktop ? "Windows x64" : desktop ? "ПК" : "Веб"}
+              {tr("Версия ")}
+              {version} ·{" "}
+              {windowsDesktop ? "Windows x64" : desktop ? tr("ПК") : tr("Веб")}
             </p>
           </div>
         </div>
-        <h3>Что нового в {version}</h3>
+        <h3>
+          {tr("Что нового в ")}
+          {version}
+        </h3>
         <ul>
-          <li>Плавающая панель воспроизведения и анимированная навигация.</li>
+          <li>{tr("Четыре языка интерфейса, светлая и тёмная темы.")}</li>
           <li>
-            В меню плеера остались команды для трека и текста. Обновления
-            доступны в настройках.
+            {tr(
+              "Меняйте язык и оформление в настройках без остановки музыки. ",
+            )}
           </li>
         </ul>
         {windowsDesktop && (
@@ -1421,7 +1472,8 @@ function App() {
                   runUpdate(false);
                 }}
               >
-                <RefreshCw size={18} /> Проверить обновления
+                <RefreshCw size={18} />
+                {tr(" Проверить обновления ")}
               </button>
             )}
             <button
@@ -1432,23 +1484,24 @@ function App() {
                 runUpdate(true);
               }}
             >
-              <FolderOpen size={18} /> Обновить из файла
+              <FolderOpen size={18} />
+              {tr(" Обновить из файла ")}
             </button>
           </div>
         )}
       </dialog>
       {sheet && (
-        <Sheet title="Добавить в плейлист" close={closeSheet}>
+        <Sheet title={tr("Добавить в плейлист")} close={closeSheet}>
           <LibraryView
             {...{ tracks, lists, setLists, log, launch }}
-            initial={sheet.initial}
+            initial={sheet}
           />{" "}
         </Sheet>
       )}
       <React.Suspense
         fallback={
           <div className="toast" role="status">
-            Открываем…
+            {tr("Открываем… ")}
           </div>
         }
       >
@@ -1468,13 +1521,15 @@ function App() {
                 await store.edit(next.id, { ...changes, edited: true });
               } catch {
                 throw Error(
-                  "Не удалось сохранить изменения. Проверьте свободное место.",
+                  tr(
+                    "Не удалось сохранить изменения. Проверьте свободное место.",
+                  ),
                 );
               }
 
               changeOffset(changes.offsetMs, next.id);
               editTrack(null);
-              notify("Трек сохранён");
+              notify(tr("Трек сохранён"));
             }}
           />
         )}
@@ -1500,7 +1555,7 @@ function App() {
                 select(items[0].id);
                 tab(false);
               } else tab(true);
-              notify("Импортировано треков · " + items.length);
+              notify(tr("Импортировано треков · ") + items.length);
             }}
           />
         )}
@@ -1524,10 +1579,11 @@ function App() {
       )}
       {drag && (
         <div className="drag" onDragLeave={() => hover(false)}>
-          Отпустите файлы для загрузки
+          {tr("Отпустите файлы для загрузки ")}
         </div>
       )}
     </div>
   );
 }
+changeLanguage(language());
 createRoot(document.getElementById("root")).render(<App />);

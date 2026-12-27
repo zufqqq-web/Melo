@@ -31,19 +31,37 @@ fn parse_package(bytes: &[u8]) -> Result<(Header, &[u8]), &'static str> {
     Ok((header, exe))
 }
 
-fn confirm(app: &AppHandle, update: &Update, source: &str) -> bool {
+fn confirm(app: &AppHandle, update: &Update, source: &str, lang: &str) -> bool {
+    let (title, warning) = match lang {
+        "en" => (
+            "Melo update",
+            "Save your changes. The player will close for installation. Continue?",
+        ),
+        "uz" => (
+            "Melo yangilanishi",
+            "O‘zgarishlarni saqlang. O‘rnatish uchun pleyer yopiladi. Davom etasizmi?",
+        ),
+        "kk" => (
+            "Melo жаңартуы",
+            "Өзгерістерді сақтаңыз. Орнату үшін ойнатқыш жабылады. Жалғастырасыз ба?",
+        ),
+        _ => (
+            "Обновление Melo",
+            "Сохраните изменения. Плеер закроется для установки. Продолжить?",
+        ),
+    };
     app.dialog()
         .message(format!(
-            "{source}\n\nMelo {} → {}\nСохраните изменения. Плеер закроется для установки. Продолжить?",
+            "{source}\n\nMelo {} → {}\n{warning}",
             update.current_version, update.version
         ))
-        .title("Обновление Melo")
+        .title(title)
         .kind(MessageDialogKind::Warning)
         .buttons(MessageDialogButtons::YesNo)
         .blocking_show()
 }
 
-fn install_file(app: &AppHandle, trusted: &str) -> Result<(), &'static str> {
+fn install_file(app: &AppHandle, trusted: &str, lang: &str) -> Result<(), &'static str> {
     let Some(path) = app
         .dialog()
         .file()
@@ -61,8 +79,8 @@ fn install_file(app: &AppHandle, trusted: &str) -> Result<(), &'static str> {
     }
     let (header, exe) = parse_package(&bytes)?;
     let update = verify_package(app, &header, exe)?;
-    let source = publisher_message(&header, trusted);
-    if confirm(app, &update, &source) {
+    let source = localized_publisher(&header, trusted, lang);
+    if confirm(app, &update, &source, lang) {
         update
             .install(exe)
             .map_err(|_| "Не удалось запустить установщик")?;
@@ -71,18 +89,40 @@ fn install_file(app: &AppHandle, trusted: &str) -> Result<(), &'static str> {
 }
 
 // Only called after verification of the installer and signed version.
+#[cfg(test)]
 fn publisher_message(header: &Header, trusted: &str) -> String {
+    localized_publisher(header, trusted, "ru")
+}
+fn localized_publisher(header: &Header, trusted: &str, lang: &str) -> String {
     let key = header.pubkey.trim();
     if !trusted.trim().is_empty() && key == trusted.trim() {
-        "Официальное обновление Melo. Подпись издателя проверена.".to_owned()
+        match lang {
+            "en" => "Official Melo update. Publisher signature verified.",
+            "uz" => "Rasmiy Melo yangilanishi. Nashriyotchi imzosi tekshirildi.",
+            "kk" => "Ресми Melo жаңартуы. Жариялаушының қолтаңбасы тексерілді.",
+            _ => "Официальное обновление Melo. Подпись издателя проверена.",
+        }
+        .to_owned()
     } else {
         let fingerprint: String = Sha256::digest(key.as_bytes())
             .iter()
             .map(|b| format!("{b:02x}"))
             .collect();
-        format!(
-            "Сторонняя сборка. Издатель не проверен Melo.\nУстановщик может выполнять произвольный код. Устанавливайте только после сверки SHA-256 ключа с доверенным автором по независимому каналу.\n\n{fingerprint}"
-        )
+        let caution = match lang {
+            "en" => {
+                "Third-party build. Melo has not verified the publisher.\nThe installer can run arbitrary code. Only install after independently confirming the key’s SHA-256 fingerprint with the trusted author."
+            }
+            "uz" => {
+                "Uchinchi tomon versiyasi. Melo nashriyotchini tekshirmagan.\nO‘rnatuvchi istalgan kodni ishga tushirishi mumkin. Kalitning SHA-256 izini ishonchli muallif bilan mustaqil kanal orqali tekshirgandan keyingina o‘rnating."
+            }
+            "kk" => {
+                "Үшінші тарап нұсқасы. Melo жариялаушыны тексермеген.\nОрнатушы кез келген кодты іске қоса алады. Кілттің SHA-256 таңбасын сенімді автормен тәуелсіз арна арқылы салыстырған соң ғана орнатыңыз."
+            }
+            _ => {
+                "Сторонняя сборка. Издатель не проверен Melo.\nУстановщик может выполнять произвольный код. Устанавливайте только после сверки SHA-256 ключа с доверенным автором по независимому каналу."
+            }
+        };
+        format!("{caution}\n\n{fingerprint}")
     }
 }
 
@@ -91,11 +131,13 @@ pub async fn update_melo(
     app: AppHandle,
     file: bool,
     automatic: bool,
+    language: Option<String>,
 ) -> Result<Option<String>, &'static str> {
+    let lang = language.as_deref().unwrap_or("ru");
     let config = &app.config().plugins.0["updater"];
     let key = config["pubkey"].as_str().unwrap_or_default().trim();
     if file {
-        install_file(&app, key)?;
+        install_file(&app, key, lang)?;
         return Ok(None);
     }
     if key.is_empty() || config["endpoints"].as_array().is_none_or(Vec::is_empty) {
@@ -115,12 +157,15 @@ pub async fn update_melo(
         }));
     };
     if automatic {
-        return Ok(Some(format!(
-            "Доступна Melo {} · Ещё → Проверить обновления",
-            update.version
-        )));
+        return Ok(Some(format!("version:{}", update.version)));
     }
-    if confirm(&app, &update, "Скачать и установить обновление Melo?") {
+    let prompt = match lang {
+        "en" => "Download and install the Melo update?",
+        "uz" => "Melo yangilanishi yuklab olinsin va o‘rnatilsinmi?",
+        "kk" => "Melo жаңартуы жүктеліп, орнатылсын ба?",
+        _ => "Скачать и установить обновление Melo?",
+    };
+    if confirm(&app, &update, prompt, lang) {
         update.timeout = Some(Duration::from_secs(300));
         update
             .download_and_install(|_, _| {}, || {})

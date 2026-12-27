@@ -1,3 +1,4 @@
+import { tr } from "./i18n.js";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
@@ -16,7 +17,7 @@ export function useStored(name, initial, notify) {
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
-      notify("Не удалось сохранить данные. Проверьте свободное место.");
+      notify(tr("Не удалось сохранить данные. Проверьте свободное место."));
     }
   }, [value, key, notify]);
   return [value, set];
@@ -95,10 +96,10 @@ export function useEqualizer(audio, notify) {
       graph.current.set(next);
       graph.current
         .resume()
-        .catch(() => notify("Для включения звука нажмите «Воспроизвести»"));
+        .catch(() => notify(tr("Для включения звука нажмите «Воспроизвести»")));
       return true;
     } catch {
-      notify("Эквалайзер недоступен на этом устройстве");
+      notify(tr("Эквалайзер недоступен на этом устройстве"));
       return false;
     }
   }
@@ -151,7 +152,7 @@ export function useMini(notify) {
       try {
         await restore();
       } catch {}
-      notify("Не удалось переключить мини-плеер");
+      notify(tr("Не удалось переключить мини-плеер"));
     } finally {
       busy.current = false;
     }

@@ -1,3 +1,4 @@
+import { tr, CollectionError } from "./i18n.js";
 import { desktop, saveArchive } from "./desktop";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -44,14 +45,16 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
   function message(e) {
     fail(
       e.name === "QuotaExceededError"
-        ? "Недостаточно места в браузере"
-        : /[а-яё]/i.test(e.message)
+        ? tr("Недостаточно места в браузере")
+        : e instanceof CollectionError
           ? e.message
-          : "Не удалось обработать коллекцию. Проверьте файлы и свободное место.",
+          : tr(
+              "Не удалось обработать коллекцию. Проверьте файлы и свободное место.",
+            ),
     );
   }
   async function inspect(files) {
-    status("Читаем базу SQLite…");
+    status(tr("Читаем базу SQLite…"));
     fail("");
     try {
       const { openCollection } = await import("./collection");
@@ -71,11 +74,11 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
   }
   async function save() {
     fail("");
-    status("Готовим архив…");
+    status(tr("Готовим архив…"));
     try {
       const { exportCollection } = await import("./collection");
       const blob = await exportCollection(selection, offsets, (i, n) =>
-        status("Упаковка · " + i + " / " + n),
+        status(tr("Упаковка · ") + i + " / " + n),
       );
       ready({
         url: URL.createObjectURL(blob),
@@ -89,10 +92,10 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
   }
   async function restore() {
     fail("");
-    status("Добавляем треки…");
+    status(tr("Добавляем треки…"));
     try {
       const items = await preview.unpack(
-        (i, n) => status("Импорт · " + i + " / " + n),
+        (i, n) => status(tr("Импорт · ") + i + " / " + n),
         replace,
       );
       await complete(items);
@@ -126,13 +129,13 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
         <div className="flex items-center gap-3">
           <Library className="accent" />
           <h2 id="pack-title" className="flex-1">
-            Коллекция Melo
+            {tr("Коллекция Melo ")}
           </h2>
           <button
             className="icon"
             disabled={!!busy}
             onClick={close}
-            aria-label="Закрыть"
+            aria-label={tr("Закрыть")}
           >
             <X />
           </button>
@@ -144,8 +147,9 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
         ) : download ? (
           <>
             <p>
-              Архив готов. После скачивания его можно открыть в Melo на другом
-              устройстве.
+              {tr(
+                "Архив готов. После скачивания его можно открыть в Melo на другом устройстве. ",
+              )}
             </p>
             <a
               className="pill primary"
@@ -155,7 +159,7 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
                 e.preventDefault();
                 const { href, download: name } = e.currentTarget;
                 try {
-                  status("Сохраняем ZIP…");
+                  status(tr("Сохраняем ZIP…"));
                   if (await saveArchive(href, name)) close();
                 } catch (err) {
                   message(err);
@@ -168,17 +172,24 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
               }
             >
               <Download size={19} />
-              Скачать ZIP · {download.size} МБ
+              {tr("Скачать ZIP · ")}
+              {download.size}
+              {tr(" МБ ")}
             </a>
           </>
         ) : preview ? (
           <>
             <p>
-              Треков для импорта · {visible.length}　{size.toFixed(1)} МБ
+              {tr("Треков для импорта · ")}
+              {visible.length}　{size.toFixed(1)}
+              {tr(" МБ ")}
             </p>
             {preview.skipped > 0 && (
               <div className="text-sm">
-                <p>Уже в медиатеке · {preview.skipped}</p>
+                <p>
+                  {tr("Уже в медиатеке · ")}
+                  {preview.skipped}
+                </p>
                 <label className="flex items-start gap-3 mt-3 cursor-pointer">
                   <input
                     type="checkbox"
@@ -187,8 +198,9 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
                     style={{ accentColor: "var(--accent)" }}
                     className="mt-1 size-4 shrink-0"
                   />
-                  Заменить данные, обложки, тексты, настройки и избранное у
-                  совпадающих треков. Аудио останется прежним.
+                  {tr(
+                    "Заменить данные, обложки, тексты, настройки и избранное у совпадающих треков. Аудио останется прежним. ",
+                  )}
                 </label>
               </div>
             )}
@@ -208,11 +220,11 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
             </div>
             <div className="flex justify-end gap-3">
               <button className="pill" onClick={close}>
-                Закрыть
+                {tr("Закрыть ")}
               </button>
               {visible.length > 0 && (
                 <button className="pill primary" onClick={restore}>
-                  {replace ? "Применить изменения" : "Добавить в Melo"}
+                  {replace ? tr("Применить изменения") : tr("Добавить в Melo")}
                 </button>
               )}
             </div>
@@ -220,8 +232,9 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
         ) : (
           <>
             <p className="text-sm">
-              Откройте ZIP или распакованную папку с файлом melo.sqlite. Перед
-              импортом вы увидите список треков.
+              {tr(
+                "Откройте ZIP или распакованную папку с файлом melo.sqlite. Перед импортом вы увидите список треков. ",
+              )}
             </p>
             <div className="flex gap-3">
               <input
@@ -251,21 +264,22 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
                 onClick={() => folder.current.click()}
               >
                 <FolderOpen size={20} />
-                Папка
+                {tr("Папка ")}
               </button>
             </div>
             <div className="pack-export">
-              <h3>Экспорт коллекции</h3>
+              <h3>{tr("Экспорт коллекции")}</h3>
               <p className="text-sm">
-                В архив войдут аудиофайлы, обложки, сохранённые тексты,
-                избранное и настройки текста.
+                {tr(
+                  "В архив войдут аудиофайлы, обложки, сохранённые тексты, избранное и настройки текста. ",
+                )}
               </p>
               <div className="filters flex gap-2">
                 <button aria-pressed={!fav} onClick={() => filter(false)}>
-                  Все треки
+                  {tr("Все треки ")}
                 </button>
                 <button aria-pressed={fav} onClick={() => filter(true)}>
-                  Избранное
+                  {tr("Избранное ")}
                 </button>
               </div>
               <button
@@ -274,8 +288,11 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
                 onClick={save}
               >
                 <Download size={19} />
-                Создать ZIP · {selection.length} шт. · {size.toFixed(1)} МБ
-                аудио
+                {tr("Создать ZIP · ")}
+                {selection.length}
+                {tr(" шт. · ")}
+                {size.toFixed(1)}
+                {tr(" МБ аудио ")}
               </button>
             </div>
           </>

@@ -1,0 +1,127 @@
+.preferences .interface-settings {
+  grid-column: 1/-1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 24px;
+  font-weight: 600;
+}
+.interface-settings :is(label, div) {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.interface-settings select {
+  padding: 11px 18px;
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 16px;
+  cursor: pointer;
+}
+.interface-settings select:focus-visible {
+  outline: 2px solid var(--accent);
+}
+.shell[data-scheme="light"] {
+  color-scheme: light;
+  --ink: #241b17;
+  --surface: #fffbf8;
+  --panel: #f7e6de;
+  --accent: #8d3914;
+  --on-accent: white;
+  --secondary: #584640;
+  --highlight: #6d2c10;
+  --muted: #361d120f;
+}
+[data-scheme="light"] .wash {
+  opacity: 0.105;
+}
+[data-scheme="light"] .shortcuts button:nth-child(2n) span {
+  color: #5940a4;
+}
+[data-scheme="light"] .shortcuts button:nth-child(3n) span {
+  color: #006550;
+}
+[data-scheme="light"] .shortcuts button:hover,
+[data-scheme="light"] .now button:not(.play):hover {
+  background: #0001;
+}
+[data-scheme="light"] .hero {
+  background: linear-gradient(
+    112deg,
+    var(--panel) 40%,
+    color-mix(in srgb, var(--accent) 26%, var(--surface))
+  );
+}
+[data-scheme="light"] .preferences > section {
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  border: 1px solid #0001;
+}
+[data-scheme="light"] .now {
+  background: color-mix(in srgb, var(--surface) 93%, transparent);
+  border-color: #0001;
+  box-shadow: 0 9px 32px #29171022;
+}
+[data-scheme="light"] .dock {
+  background: var(--surface);
+  box-shadow: 0 5px 24px #29171019;
+}
+[data-scheme="light"] .lyrics button:not(.current):not(:hover) {
+  color: color-mix(in srgb, var(--ink) 65%, transparent);
+}
+[data-scheme="light"]
+  :is(
+    .lyrics .current,
+    .lyrics button:hover,
+    .plain,
+    .word:not([data-state="sung"], [data-state="singing"])
+  ) {
+  color: var(--ink);
+  text-shadow: none;
+}
+[data-scheme="light"] .word[data-state="singing"] {
+  text-shadow: none;
+  text-decoration: underline;
+}
+[data-scheme="light"] .studio [role="alert"] {
+  color: #a01e21;
+}
+[data-scheme="light"] .finder form input {
+  background: var(--surface);
+}
+[data-scheme="light"] .art svg {
+  color: white;
+}
+[data-scheme="light"] input::-webkit-slider-runnable-track {
+  background: linear-gradient(to right, var(--bar) var(--p), #0003 var(--p));
+}
+[data-scheme="light"] input::-moz-range-track {
+  background: #0003;
+}
+:lang(kk) .shell {
+  font-family: "Segoe UI", sans-serif;
+}
+@media (max-width: 600px) {
+  .preferences .interface-settings {
+    padding: 14px;
+  }
+  .interface-settings :is(div, label) {
+    justify-content: space-between;
+    width: 100%;
+  }
+}
+
+.hero[data-empty="true"] p {
+  white-space: normal;
+  text-wrap: pretty;
+}
+@media (max-width: 540px) {
+  .hero[data-empty="true"] p {
+    max-width: 74%;
+  }
+}
+[data-scheme="light"] .sample div {
+  opacity: 0.72;
+}

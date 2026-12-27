@@ -1,3 +1,4 @@
+import { tr, language } from "./i18n.js";
 export const bands = [60, 150, 400, 1000, 2400, 6000, 12000];
 export const presets = {
   Ровный: [0, 0, 0, 0, 0, 0, 0],
@@ -42,16 +43,16 @@ export function equalizer(media) {
 export function groupTracks(tracks, kind) {
   const groups = new Map();
   for (const t of tracks) {
-    const artist = t.artist?.trim() || "Неизвестный исполнитель";
+    const artist = t.artist?.trim() || tr("Неизвестный исполнитель");
     const title =
-      kind === "artists" ? artist : t.album?.trim() || "Без альбома";
+      kind === "artists" ? artist : t.album?.trim() || tr("Без альбома");
     const subtitle = kind === "artists" ? "" : artist;
     const key = JSON.stringify([title, subtitle]).toLowerCase();
     if (!groups.has(key)) groups.set(key, { key, title, subtitle, items: [] });
     groups.get(key).items.push(t);
   }
   return [...groups.values()].sort((a, b) =>
-    a.title.localeCompare(b.title, "ru"),
+    a.title.localeCompare(b.title, language()),
   );
 }
 export const emptyLog = { history: [], totals: {} };

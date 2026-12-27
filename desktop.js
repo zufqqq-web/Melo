@@ -1,10 +1,11 @@
+import { language } from "./i18n.js";
 import { Channel, convertFileSrc, invoke, isTauri } from "@tauri-apps/api/core";
 import { parseLrc } from "./music";
 
 export const desktop = typeof window !== "undefined" && isTauri();
 export const windowsDesktop = desktop && /Windows/i.test(navigator.userAgent);
 export const updateMelo = (file, automatic = false) =>
-  invoke("update_melo", { file, automatic });
+  invoke("update_melo", { file, automatic, language: language() });
 export const isDiskFile = (file) =>
   desktop && file && !(file instanceof Blob) && typeof file.path === "string";
 export function mediaUrl(file) {
@@ -26,7 +27,9 @@ export async function importNative(source, receive) {
   const batches = new Channel();
   // Large IPC batches may arrive after the command's return value.
   let finish;
-  const delivered = new Promise((resolve) => { finish = resolve; });
+  const delivered = new Promise((resolve) => {
+    finish = resolve;
+  });
   batches.onmessage = ({ tracks, done, total }) => {
     receive(
       tracks.map((t) => ({
@@ -39,7 +42,11 @@ export async function importNative(source, receive) {
     );
     if (done === total) finish();
   };
-  const summary = await invoke("import_audio", { source, batches });
+  const summary = await invoke("import_audio", {
+    source,
+    batches,
+    language: language(),
+  });
   if (summary.total) await delivered;
   return summary;
 }

@@ -1,5 +1,6 @@
+import { tr, language } from "./i18n.js";
 import React, { useState, useEffect, useRef } from "react";
-import { createStore, get, set, setMany } from "idb-keyval";
+import { createStore, get, setMany } from "idb-keyval";
 import { desktop, savePreferences } from "./desktop";
 const archive = createStore("melo-recovery", "copies");
 export function useBackups(ready, tracks, settings, lists, design, eq, notify) {
@@ -14,14 +15,17 @@ export function useBackups(ready, tracks, settings, lists, design, eq, notify) {
       const at = Date.now();
       await setMany(
         [
-          ["latest", { tracks, settings, lists, design, eq, at }],
+          [
+            "latest",
+            { tracks, settings, lists, design, eq, at, language: language() },
+          ],
           ["date", at],
         ],
         archive,
       );
       stamp(at);
     } catch {
-      notify("Копия не сохранена. Проверьте свободное место.");
+      notify(tr("Копия не сохранена. Проверьте свободное место."));
     } finally {
       lock.current = false;
       mark(false);
@@ -34,7 +38,7 @@ export function useBackups(ready, tracks, settings, lists, design, eq, notify) {
       .then((at) => {
         if (live) stamp(at || -1);
       })
-      .catch(() => notify("Не удалось открыть резервные копии"));
+      .catch(() => notify(tr("Не удалось открыть резервные копии")));
     return () => {
       live = false;
     };
@@ -52,7 +56,9 @@ export function useBackups(ready, tracks, settings, lists, design, eq, notify) {
       !ready ||
       lock.current ||
       !confirm(
-        "Вернуть настройки, плейлисты и версии треков из копии? Новые треки останутся. Melo перезапустит интерфейс.",
+        tr(
+          "Вернуть настройки, плейлисты и версии треков из копии? Новые треки останутся. Melo перезапустит интерфейс.",
+        ),
       )
     )
       return;
@@ -71,12 +77,13 @@ export function useBackups(ready, tracks, settings, lists, design, eq, notify) {
         eq,
       }))
         localStorage.setItem("melo." + key, JSON.stringify(value));
+      if (copy.language) localStorage.setItem("melo.language", copy.language);
       sessionStorage.setItem("melo.restoring", "1");
       if (desktop) await savePreferences(settings);
       location.reload();
     } catch {
       sessionStorage.removeItem("melo.restoring");
-      notify("Не удалось завершить восстановление. Проверьте хранилище.");
+      notify(tr("Не удалось завершить восстановление. Проверьте хранилище."));
       lock.current = false;
       mark(false);
     }
@@ -92,23 +99,23 @@ export function useBackups(ready, tracks, settings, lists, design, eq, notify) {
 export function Backups({ state: { snapshot, restore, busy, date, empty } }) {
   return (
     <section className="backup">
-      <h3>Резервная копия</h3>
+      <h3>{tr("Резервная копия")}</h3>
       <p>
-        Раз в сутки при работе Melo сохраняет медиатеку, плейлисты и настройки в
-        этом профиле. Файлы с диска сохраняются как ссылки. После удаления трека
-        может понадобиться снова выбрать файл.
+        {tr(
+          "Раз в сутки при работе Melo сохраняет медиатеку, плейлисты и настройки в этом профиле. Файлы с диска сохраняются как ссылки. После удаления трека может понадобиться снова выбрать файл. ",
+        )}
       </p>
       <p>
         {date > 0
-          ? "Последняя копия · " + new Date(date).toLocaleString("ru-RU")
-          : "Копий пока нет"}
+          ? tr("Последняя копия · ") + new Date(date).toLocaleString(language())
+          : tr("Копий пока нет")}
       </p>
       <div className="chips">
         <button className="pill" disabled={busy || empty} onClick={snapshot}>
-          Сохранить сейчас
+          {tr("Сохранить сейчас ")}
         </button>
         <button className="pill" disabled={busy || date <= 0} onClick={restore}>
-          Восстановить
+          {tr("Восстановить ")}
         </button>
       </div>
     </section>
