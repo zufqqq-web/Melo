@@ -60,7 +60,7 @@ import {
   Search,
 } from "lucide-react";
 import { readTrack, trackId, lookup, parseLrc, parseRecord } from "./music";
-import "@fontsource-variable/manrope";
+import "./fonts/google-sans.css";
 import "./style.css";
 
 const demo = {
