@@ -1,0 +1,77 @@
+export function mergeBatch(current, incoming, original) {
+  const live = new Map(current.map((t) => [t.id, t]));
+  return incoming.flatMap((item) => {
+    const before = original.get(item.id),
+      now = live.get(item.id);
+    if (!now) return before ? [] : [item];
+    if (!before) return [now];
+    // Preserve fields edited while metadata was being read.
+    const next = { ...item };
+    for (const key of Object.keys(now)) {
+      if (
+        now[key] !== before[key] ||
+        (now.edited &&
+          [
+            "title",
+            "artist",
+            "album",
+            "lrc",
+            "cover",
+            "selectedLyrics",
+          ].includes(key))
+      )
+        next[key] = now[key];
+    }
+    return [next];
+  });
+}
+
+export function createLibrary(write, erase, publish) {
+  let current = [],
+    tail = Promise.resolve();
+  const enqueue = (fn) => {
+    const result = tail.then(fn);
+    tail = result.catch(() => {});
+    return result;
+  };
+  function replace(items) {
+    current = items;
+    publish(items);
+  }
+  function commit(build) {
+    return enqueue(async () => {
+      const changes = build(current);
+      if (!changes.length) return [];
+      await write(changes.map((t) => [t.id, t]));
+      const updates = new Map(changes.map((t) => [t.id, t]));
+      const next = current.map((t) => {
+        const replacement = updates.get(t.id);
+        updates.delete(t.id);
+        return replacement ?? t;
+      });
+      replace([...next, ...updates.values()]);
+      return changes;
+    });
+  }
+  return {
+    replace,
+    commit,
+    edit: (id, patch) =>
+      commit((items) => {
+        const t = items.find((x) => x.id === id);
+        if (!t) return [];
+        return [{ ...t, ...patch }];
+      }),
+    remove: (id) =>
+      enqueue(async () => {
+        await erase(id);
+        replace(current.filter((t) => t.id !== id));
+        return current;
+      }),
+  };
+}
+
+export function windowRange(count, top, height, size = 72) {
+  const start = Math.max(0, Math.min(count, Math.floor(top / size)) - 5);
+  return [start, Math.min(count, Math.ceil((top + height) / size) + 5)];
+}

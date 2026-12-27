@@ -4,27 +4,26 @@ import {
   updateMelo,
   mediaUrl,
   releaseUrl,
-  restoreSources,
   forgetAudio,
   importNative,
-  loadPreferences,
-  savePreferences,
 } from "./desktop";
 
-import { coverLookup, droppedFiles, lyricIndex } from "./music";
+import { coverLookup, droppedFiles } from "./music";
 import { version } from "./package.json";
 
-import { useReadings } from "./readings";
 import { coverTheme } from "./theme";
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
-import { getMany, keys, set, setMany, del } from "idb-keyval";
+import { useLibrary, loadLibrary, usePreferences } from "./useLibrary";
+import { useBackups } from "./Backups";
+import { mergeBatch } from "./libraryState";
+import { useCover } from "./useCover";
+import { VirtualRows } from "./Queue";
+import { Dock, Workspace, Bar } from "./Workspace";
 import {
   AudioLines,
   Info,
   X,
-  ArrowUp,
-  ArrowDown,
   Scan,
   TextAlignCenter,
   PanelsTopLeft,
@@ -58,7 +57,7 @@ import {
   Music2,
   Search,
 } from "lucide-react";
-import { readTrack, trackId, lookup, parseLrc, parseRecord } from "./music";
+import { readTrack, trackId, parseLrc } from "./music";
 import "./fonts/google-sans.css";
 import "./style.css";
 import {
@@ -73,6 +72,7 @@ import { LibraryView, Sheet, Design, Equalizer, appearance } from "./Explore";
 import { useStored, useListening, useEqualizer, useMini } from "./usePlayer";
 import { queueFor } from "./listening";
 
+const Lyrics = React.lazy(() => import("./Lyrics"));
 const Studio = React.lazy(() => import("./Studio"));
 const LyricsSearch = React.lazy(() => import("./LyricsSearch"));
 const CollectionDialog = React.lazy(() =>
@@ -85,24 +85,6 @@ const demo = {
   artist: "Melo",
   duration: 64,
 };
-const poem = [
-  "Город медленно гаснет",
-  "Тают крыши вдали",
-  "Мы оставили на берегу",
-  "Все тревоги свои",
-  "Солнце тонет в волнах",
-  "Небо цвета огня",
-  "И на несколько тихих минут",
-  "Этот мир для тебя",
-  "За горизонтом свет",
-  "За горизонтом мы",
-  "Там, где кончается день",
-  "Начинаются сны",
-  "Слышишь, как дышит море?",
-  "Как затихает прибой?",
-  "Я останусь ещё немного",
-  "Здесь, рядом с тобой",
-].map((text, i) => ({ text, time: i * 4 }));
 const clock = (t) =>
   Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
 function Icon({
@@ -126,19 +108,8 @@ function Icon({
     </button>
   );
 }
-function useURL(blob) {
-  const [url, change] = useState();
-  useEffect(() => {
-    const u = blob && mediaUrl(blob);
-    change(u);
-    return () => {
-      if (u) releaseUrl(u);
-    };
-  }, [blob]);
-  return url;
-}
 function Row({ item, active, choose, remove, edit, addTo }) {
-  const cover = useURL(item.cover);
+  const cover = useCover(item.cover);
   return (
     <div
       className={"row flex items-center gap-3 " + (active ? "selected" : "")}
@@ -150,6 +121,7 @@ function Row({ item, active, choose, remove, edit, addTo }) {
         {cover ? (
           <img
             loading="lazy"
+            decoding="async"
             src={cover}
             className="size-12 rounded-xl object-cover"
           />
@@ -230,249 +202,6 @@ function Offset({ value, change }) {
   );
 }
 
-const Lyrics = React.memo(function Lyrics({
-  track,
-  time,
-  seek,
-  local,
-  retry,
-  manual,
-  centered,
-  remember,
-  open,
-  audio,
-  playing,
-  offset,
-}) {
-  const cacheLyrics = React.useEffectEvent(remember);
-  const [automatic, update] = useState(null);
-  const result = track.selectedLyrics || automatic;
-  const list = useRef();
-  const [direction, setDirection] = useState(null);
-  const manualScroll = useRef(false);
-  useEffect(() => {
-    if (!track.file || local || track.selectedLyrics) return;
-    update(null);
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 14000);
-    let live = true;
-    lookup(track, controller.signal)
-      .then((r) => {
-        if (!live) return;
-        const lines = parseRecord(r);
-        if (lines.length || r?.plainLyrics) {
-          cacheLyrics(
-            lines.length
-              ? { lines, id: r.id }
-              : { plain: r.plainLyrics, id: r.id },
-          );
-          return;
-        }
-        update({
-          error: r?.instrumental
-            ? "Инструментальная композиция"
-            : "Текст не найден",
-        });
-      })
-      .catch(() => {
-        if (live) update({ error: "LRCLIB недоступен" });
-      })
-      .finally(() => clearTimeout(timeout));
-    return () => {
-      live = false;
-      controller.abort();
-      clearTimeout(timeout);
-    };
-  }, [
-    track.id,
-    track.title,
-    track.artist,
-    track.album,
-    local,
-    retry,
-    track.selectedLyrics,
-  ]);
-  const lines = track.selectedLyrics
-    ? result.lines
-    : local || (!track.file ? poem : result?.lines);
-
-  const readings = useReadings(
-    lines,
-    result?.plain,
-    track.readingMode || "auto",
-  );
-  const delay = offset / 1000;
-  const [active, setActive] = useState(-1);
-  // Sample the media clock every frame. Only a line change needs a React render.
-  React.useLayoutEffect(() => {
-    if (!lines) return;
-    let frame;
-    const media = track.file ? audio.current : null;
-    const row = list.current?.children[active];
-    const words = lines[active]?.words;
-    function sync() {
-      const now = (media ? media.currentTime : time) - delay;
-      const index = lyricIndex(lines, now);
-      if (index !== active) setActive(index);
-      else if (words && row) {
-        words.forEach((word, i) => {
-          const span = row.children[i];
-          if (!span) return;
-          const end = word.end ?? words[i + 1]?.time ?? Infinity;
-          const state =
-            now < word.time ? "waiting" : now < end ? "singing" : "sung";
-          if (span.dataset.state !== state) span.dataset.state = state;
-        });
-      }
-      if (media && playing) frame = requestAnimationFrame(sync);
-    }
-    sync();
-    return () => cancelAnimationFrame(frame);
-  }, [lines, active, playing, time, delay, audio, track.file]);
-
-  function resumeSync() {
-    const el = list.current;
-    const row = el?.children[Math.max(0, active)];
-    if (!row) return;
-    manualScroll.current = false;
-    setDirection(null);
-    el.scrollTo({
-      top:
-        row.offsetTop +
-        row.offsetHeight / 2 -
-        el.clientHeight * (centered ? 0.5 : 0.45),
-      behavior:
-        el.dataset.ready &&
-        !window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? "smooth"
-          : "instant",
-    });
-    el.dataset.ready = "1";
-  }
-  function checkPosition() {
-    const el = list.current;
-    const row = el?.children[active];
-    if (!manualScroll.current || !row) return;
-    const middle = row.offsetTop + row.offsetHeight / 2 - el.scrollTop;
-    const edge = el.clientHeight * 0.1;
-    const side =
-      middle < edge ? "up" : middle > el.clientHeight - edge ? "down" : null;
-    setDirection(side);
-    return side;
-  }
-  React.useLayoutEffect(() => {
-    const el = list.current;
-    if (!el || !lines) return;
-    function refresh() {
-      if (!checkPosition()) resumeSync();
-    }
-    refresh();
-    let width = el.clientWidth,
-      height = el.clientHeight;
-    const resize = new ResizeObserver(() => {
-      if (width !== el.clientWidth || height !== el.clientHeight) {
-        width = el.clientWidth;
-        height = el.clientHeight;
-        refresh();
-      }
-    });
-    resize.observe(el);
-    return () => resize.disconnect();
-  }, [active, lines, readings, centered]);
-  function browse() {
-    manualScroll.current = true;
-  }
-  if (lines)
-    return (
-      <div className="lyric-frame">
-        <div
-          ref={list}
-          className="lyrics"
-          onWheel={browse}
-          onTouchMove={browse}
-          onKeyDown={(e) => {
-            if (
-              [
-                "PageUp",
-                "PageDown",
-                "Home",
-                "End",
-                "ArrowUp",
-                "ArrowDown",
-                "Tab",
-              ].includes(e.key)
-            )
-              browse();
-          }}
-          onScroll={checkPosition}
-        >
-          {lines.map((line, i) => (
-            <button
-              key={i}
-              className={active === i ? "current" : ""}
-              onClick={() => {
-                manualScroll.current = false;
-                setDirection(null);
-                if (i === active) resumeSync();
-                seek(line.time + delay);
-              }}
-            >
-              {active === i && line.words?.length
-                ? line.words.map((word, j) => (
-                    <span key={j} className="word">
-                      {word.text}
-                    </span>
-                  ))
-                : line.text}
-              {readings?.[i] && <span className="reading">{readings[i]}</span>}
-            </button>
-          ))}
-        </div>
-        {direction && (
-          <button
-            className={"sync-back pill " + direction}
-            onClick={resumeSync}
-          >
-            {direction === "up" ? (
-              <ArrowUp size={18} />
-            ) : (
-              <ArrowDown size={18} />
-            )}
-            Синхронизировать
-          </button>
-        )}
-      </div>
-    );
-  if (result?.plain)
-    return (
-      <div className="lyric-frame">
-        <div className="lyrics plain">
-          {result.plain.split(/\r?\n/).map((line, i) => (
-            <div key={i}>
-              {line || " "}
-              {readings?.[i] && <span className="reading">{readings[i]}</span>}
-            </div>
-          ))}
-        </div>
-      </div>
-    );
-  return (
-    <div className="m-auto text-center">
-      <p>{result?.error || "Ищем текст в LRCLIB…"}</p>
-      {result && (
-        <div className="mt-5 flex flex-wrap gap-2 justify-center">
-          <button className="pill" onClick={manual}>
-            <Search size={18} />
-            Найти вручную
-          </button>
-          <button className="pill" onClick={open}>
-            Выбрать .lrc
-          </button>
-        </div>
-      )}
-    </div>
-  );
-});
 function Backdrop({ cover }) {
   const [layers, setLayers] = useState([cover]);
   useEffect(() => {
@@ -510,14 +239,25 @@ function App() {
     folder = useRef(),
     input = useRef(),
     lrc = useRef();
-  const [tracks, library] = useState([]),
+  const [view, setView] = useState("tracks");
+  const [page, navigate] = useState("home");
+  const [previous, back] = useState("home");
+  function go(to, nextView = "tracks") {
+    if (to === "library" && page !== "player") setView(nextView);
+    if (to !== "player") back(to);
+    navigate(to);
+    setMode(0);
+    collapse(false);
+    show(false);
+  }
+  const [tracks, store] = useLibrary(),
     [id, select] = useState("demo");
   const track = useMemo(
     () => tracks.find((t) => t.id === id) || demo,
     [tracks, id],
   );
   const about = useRef(null);
-  const cover = useURL(track.cover) || "/sunset.png";
+  const cover = useCover(track.cover) || "/sunset.png";
   const [studio, editTrack] = useState(null);
   const editing = useMemo(
     () => studio && tracks.find((t) => t.id === studio),
@@ -555,6 +295,7 @@ function App() {
     [repeat, loop] = useState(preferences.repeat ?? 0),
     [random, mix] = useState(preferences.random ?? false);
   useEffect(() => {
+    if (!restored) return;
     try {
       localStorage.setItem(
         "melo.preferences",
@@ -566,7 +307,7 @@ function App() {
         }),
       );
     } catch {}
-  }, [volume, repeat, random, track.id]);
+  }, [restored, volume, repeat, random, track.id]);
 
   const [small, collapse] = useState(false),
     [full, expand] = useState(false),
@@ -639,51 +380,36 @@ function App() {
       notify("Смещение действует до перезагрузки");
     }
   }
-  useEffect(() => {
-    if (!desktop || !restored) return;
-    savePreferences({
-      volume,
-      repeat,
-      random,
-      current: id,
-      offsets,
-      favorites: tracks.filter((t) => t.favorite).map((t) => t.id),
-    }).catch(() => notify("Не удалось сохранить настройки Melo"));
-  }, [restored, volume, repeat, random, id, tracks, offsets]);
+
+  const settings = usePreferences(
+    restored,
+    tracks,
+    volume,
+    repeat,
+    random,
+    id,
+    offsets,
+    notify,
+  );
   const auto = useRef(false);
-  const save = (t) =>
-    set(t.id, t).catch(() => notify("Не удалось сохранить трек в браузере"));
   useEffect(() => {
-    Promise.all([
-      keys().then(getMany),
-      loadPreferences().catch(() => null),
-      restoreSources().catch(() => {
-        notify("Не удалось восстановить доступ к папкам");
-        return [];
-      }),
-    ])
-      .then(([items, settings, roots]) => {
+    loadLibrary(notify)
+      .then(({ settings, saved, roots }) => {
         if (settings) {
           level(settings.volume);
           loop(settings.repeat);
           mix(settings.random);
           setOffsets(settings.offsets);
-          const favorites = new Set(settings.favorites);
-          for (const t of items) if (t) t.favorite = favorites.has(t.id);
         }
-        markRestored(true);
         setFolders(roots);
-        const saved = items
-          .filter((t) => t?.file)
-          .sort((a, b) => a.order - b.order);
-        if (saved.length) {
-          library(saved);
+        store.replace(saved);
+        if (saved.length)
           select(
             saved.find(
               (t) => t.id === (settings?.current ?? preferences.current),
             )?.id || saved[0].id,
           );
-        }
+        markRestored(true);
       })
       .catch(() => notify("Хранилище браузера недоступно"));
     const change = () => expand(!!document.fullscreenElement);
@@ -838,6 +564,8 @@ function App() {
           setMode(0);
           return;
         }
+        if (page === "player" && !menu && !editingOffset && !small)
+          go(previous);
         show(false);
         editOffset(false);
         collapse(false);
@@ -850,9 +578,9 @@ function App() {
     return () => window.removeEventListener("keydown", key);
   });
   function patch(t, data) {
-    const next = { ...t, ...data };
-    save(next);
-    library((old) => old.map((x) => (x.id === t.id ? next : x)));
+    store
+      .edit(t.id, data)
+      .catch(() => notify("Не удалось сохранить изменения трека"));
   }
   const rememberLyrics = React.useCallback(
     (selectedLyrics) => patch(track, { selectedLyrics }),
@@ -861,6 +589,15 @@ function App() {
 
   const [progress, setProgress] = useState("");
   const importing = useRef(false);
+  const backups = useBackups(
+    restored && !progress && !collection,
+    tracks,
+    settings,
+    lists,
+    design,
+    eq,
+    notify,
+  );
   const [updating, setUpdating] = useState("");
   const [onlineUpdates, setOnlineUpdates] = useState(false);
   useEffect(() => {
@@ -887,6 +624,8 @@ function App() {
     }
   }
   async function add(files, fromFolder = false) {
+    if (!restored || importing.current || collection || backups.busy)
+      return notify("Дождитесь завершения загрузки");
     const items = Array.from(files);
     if (
       (items.length === 1 && /\.zip$/i.test(items[0].name)) ||
@@ -895,8 +634,8 @@ function App() {
       openCollection(items);
       return;
     }
-    if (importing.current) return notify("Дождитесь завершения импорта");
     importing.current = true;
+    setProgress("Импорт музыки…");
     try {
       await importFiles(items, fromFolder);
     } finally {
@@ -976,58 +715,62 @@ function App() {
       notify("Не удалось прочитать или сопоставить файлы · " + skipped);
     else if (fromFolder) notify("Треков в папке · " + added.length);
     if (added.length) {
-      added.forEach(save);
-      library((old) => [...old.filter((x) => !seen.has(x.id)), ...added]);
+      const saved = await store.commit((current) =>
+        mergeBatch(current, added, existing),
+      );
+      if (!saved.length) return;
       setScope(null);
-      choose(added[0]);
+      choose(saved[0]);
       filter(false);
       search("");
       collapse(false);
     }
     tab(false);
   }
-  const remove = React.useCallback(
-    (t) => {
-      const rest = tracks.filter((x) => x !== t);
-      library(rest);
+
+  const remove = useCurrentCallback(async (t) => {
+    if (importing.current) return notify("Дождитесь завершения импорта");
+    try {
+      const rest = await store.remove(t.id);
       setLists((old) =>
         old.map((l) => ({ ...l, ids: l.ids.filter((id) => id !== t.id) })),
       );
-      forgetAudio(t.file).catch(() =>
+      select((current) => (current === t.id ? rest[0]?.id || "demo" : current));
+      await forgetAudio(t.file).catch(() =>
         notify("Не удалось обновить список файлов"),
       );
-      del(t.id).catch(() => notify("Ошибка удаления"));
-      if (t === track) select(rest[0]?.id || "demo");
-    },
-    [tracks, track],
-  );
+    } catch {
+      notify("Ошибка удаления");
+    }
+  });
   const rows = useMemo(() => {
-    if (!queue || focus) return null;
+    if (!queue || focus || page !== "player") return [];
     const needle = query.toLowerCase();
-    return order
-      .filter(
-        (t) =>
-          (!fav || t.favorite) &&
-          (!needle ||
-            (t.artist + " " + t.album + " " + t.title)
-              .toLowerCase()
-              .includes(needle)),
-      )
-      .map((t) => (
-        <Row
-          key={t.id}
-          item={t}
-          active={t === track}
-          choose={() => choose(t)}
-          addTo={() => openSheet({ type: "library", initial: t })}
-          edit={() => editTrack(t.id)}
-          remove={() => remove(t)}
-        />
-      ));
-  }, [queue, focus, order, query, fav, track, choose, remove]);
-
+    return order.filter(
+      (t) =>
+        (!fav || t.favorite) &&
+        (!needle ||
+          (t.artist + " " + t.album + " " + t.title)
+            .toLowerCase()
+            .includes(needle)),
+    );
+  }, [queue, focus, order, query, fav, page]);
+  const renderRow = React.useCallback(
+    (t) => (
+      <Row
+        key={t.id}
+        item={t}
+        active={t === track}
+        choose={() => launch(t)}
+        addTo={() => openSheet({ type: "library", initial: t })}
+        edit={() => editTrack(t.id)}
+        remove={() => remove(t)}
+      />
+    ),
+    [track, launch, remove],
+  );
   async function nativePick(source) {
-    if (importing.current) return;
+    if (importing.current || !restored || collection || backups.busy) return;
     importing.current = true;
     const existing = new Map(tracks.map((t) => [t.id, t]));
     const startOrder = Date.now();
@@ -1060,23 +803,25 @@ function App() {
           return { ...item, order: startOrder + count++ };
         });
         if (!added.length) return;
-        const updates = new Map(added.map((t) => [t.id, t]));
-        library((old) => [
-          ...old.map((t) => updates.get(t.id) || t),
-          ...added.filter((t) => !existing.has(t.id)),
-        ]);
-        writes.push(setMany(added.map((t) => [t.id, t])).catch(() => false));
-        if (!first) {
-          first = added[0];
-          if (source !== "refresh" || !tracks.length) {
-            setScope(null);
-            choose(first);
-            filter(false);
-            search("");
-            collapse(false);
-            tab(false);
-          }
-        }
+
+        writes.push(
+          store
+            .commit((current) => mergeBatch(current, added, existing))
+            .then((saved) => {
+              if (!first && saved.length) {
+                first = saved[0];
+                if (source !== "refresh" || !tracks.length) {
+                  setScope(null);
+                  choose(first);
+                  filter(false);
+                  search("");
+                  collapse(false);
+                  tab(false);
+                }
+              }
+            })
+            .catch(() => false),
+        );
       });
       setFolders(summary.folders);
       if ((await Promise.all(writes)).includes(false))
@@ -1086,6 +831,7 @@ function App() {
       else if (first || source === "refresh")
         notify("Добавлено треков · " + count);
     } catch (error) {
+      await Promise.all(writes);
       console.error(error);
       notify("Не удалось импортировать музыку");
     } finally {
@@ -1116,7 +862,13 @@ function App() {
   );
   return (
     <div
-      className={mini ? "shell mini-shell" : "shell"}
+      className={
+        mini
+          ? "shell mini-shell"
+          : page === "player"
+            ? "shell"
+            : "shell browsing"
+      }
       data-mode={mode}
       data-fixed={design.theme !== "cover"}
       data-align={design.align}
@@ -1183,26 +935,30 @@ function App() {
           <AudioLines strokeWidth={3} size={32} color="var(--accent)" />
           Melo
         </div>
+        {page !== "player" && <Dock page={page} go={go} />}
         <div className="flex gap-3 items-center">
-          <button
-            className="pill"
-            title="Медиатека"
-            aria-label="Медиатека"
-            onClick={() => openSheet({ type: "library" })}
-          >
-            <LibraryBig size={20} />
-            <span className="add-caption">Медиатека</span>
-          </button>
-          <Icon
-            icon={SlidersVertical}
-            label="Эквалайзер"
-            onClick={() => openSheet({ type: "eq" })}
-          />
-          <Icon
-            icon={Palette}
-            label="Оформление"
-            onClick={() => openSheet({ type: "design" })}
-          />
+          {page === "player" && (
+            <>
+              <button className="pill" onClick={() => go(previous)}>
+                Назад
+              </button>
+              <Icon
+                icon={LibraryBig}
+                label="Медиатека"
+                onClick={() => go("library")}
+              />
+              <Icon
+                icon={SlidersVertical}
+                label="Эквалайзер"
+                onClick={() => openSheet({ type: "eq" })}
+              />
+              <Icon
+                icon={Palette}
+                label="Оформление"
+                onClick={() => openSheet({ type: "design" })}
+              />
+            </>
+          )}
           {desktop && (
             <Icon
               icon={PictureInPicture2}
@@ -1217,6 +973,7 @@ function App() {
             icon={Library}
             label="Коллекция Melo"
             cls="collection"
+            disabled={!restored || !!progress || backups.busy}
             onClick={() => openCollection([])}
           />
           <button
@@ -1252,341 +1009,434 @@ function App() {
           />
         </div>
       </header>
-      <main className={small && !focus && !mini ? "compact" : ""}>
-        <section className="player" inert={mode === 2}>
-          <button
-            key={String(small)}
-            className="art"
-            disabled={focus}
-            onClick={() => collapse(!small)}
-            aria-label={small ? "Открыть плеер" : "Свернуть плеер"}
-          >
-            <img
-              key={cover}
-              crossOrigin="anonymous"
-              src={cover}
-              onLoad={applyCover}
-              onError={(e) => {
-                if (e.currentTarget.getAttribute("src") !== "/sunset.png")
-                  e.currentTarget.src = "/sunset.png";
-                setTheme({});
-              }}
-              alt="Обложка трека"
-            />
-            <ChevronDown />
-          </button>
-          <div className="meta flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <h1 className="truncate" title={track.title}>
-                {track.title}
-              </h1>
-              <p className="truncate">
-                {track.artist || "Неизвестный исполнитель"}
-                {!track.file && " · Демо без звука"}
-              </p>
-            </div>
-            <Icon
-              icon={Heart}
-              label="Избранное"
-              fill={track.favorite}
-              size={25}
-              cls={track.favorite ? "accent" : ""}
-              onClick={() =>
-                track.file
-                  ? patch(track, { favorite: !track.favorite })
-                  : notify("Добавьте музыку, чтобы сохранить её в избранном")
-              }
-            />
-          </div>
-          {mini && (
-            <Icon icon={Expand} label="Вернуть окно" onClick={toggleMini} />
-          )}
-          <div className="timeline">
-            <input
-              type="range"
-              aria-label="Позиция"
-              min="0"
-              max={duration || 1}
-              step=".01"
-              value={time}
-              style={{ "--p": (time / (duration || 1)) * 100 + "%" }}
-              onChange={(e) => seek(+e.target.value)}
-            />
-            <div className="flex justify-between tabular-nums">
-              <span>{clock(time)}</span>
-              <span>{clock(duration)}</span>
-            </div>
-          </div>
-          <div className="controls flex justify-between items-center">
-            <Icon
-              icon={Shuffle}
-              label="Перемешать"
-              cls={random ? "accent" : "dim"}
-              onClick={() => mix(!random)}
-            />
-            <Icon
-              icon={SkipBack}
-              label="Назад"
-              fill
-              size={28}
-              onClick={() => step(-1)}
-            />
-            {control}
-            <Icon
-              icon={SkipForward}
-              label="Вперёд"
-              fill
-              size={28}
-              onClick={() => step(1)}
-            />
-            <Icon
-              icon={repeat === 2 ? Repeat1 : Repeat}
-              label={
-                ["Повтор выключен", "Повтор очереди", "Повтор трека"][repeat]
-              }
-              cls={repeat ? "accent" : "dim"}
-              onClick={() => loop((repeat + 1) % 3)}
-            />
-          </div>
-          <div className="volume flex items-center justify-center gap-2">
-            <Icon
-              icon={volume ? Volume2 : VolumeX}
-              label="Звук"
-              size={19}
-              onClick={() => level(volume ? 0 : 0.72)}
-            />
-            <input
-              type="range"
-              aria-label="Громкость"
-              min="0"
-              max="1"
-              step=".01"
-              value={volume}
-              style={{ "--p": volume * 100 + "%" }}
-              onChange={(e) => level(+e.target.value)}
-            />
-          </div>
-        </section>
-        <section className="side flex flex-col min-w-0">
-          <div
-            inert={focus}
-            className="side-tools flex items-center justify-between relative"
-          >
-            <div className="tabs flex">
-              <button className={!queue ? "on" : ""} onClick={() => tab(false)}>
-                <Mic2 size={18} />
-                Текст
-              </button>
-              <button className={queue ? "on" : ""} onClick={() => tab(true)}>
-                <ListMusic size={19} />
-                Очередь
-              </button>
-            </div>
-            <Icon
-              icon={Ellipsis}
-              label="Ещё"
-              onClick={(e) => {
-                e.stopPropagation();
-                show(!menu);
-              }}
-            />
-            {menu && (
-              <div className="menu">
-                {track.file && (
-                  <button
-                    onClick={() =>
-                      openSheet({ type: "library", initial: track })
-                    }
-                  >
-                    <ListPlus />
-                    Добавить в плейлист
-                  </button>
-                )}
-                <button onClick={() => about.current.showModal()}>
-                  <Info />О приложении
-                </button>
-                {desktop && folders.length > 0 && (
-                  <button
-                    title={folders.join("\n")}
-                    onClick={() => nativePick("refresh")}
-                  >
-                    <FolderOpen />
-                    Обновить папки · {folders.length}
-                  </button>
-                )}
-                {track.file && (
-                  <button onClick={() => editTrack(track.id)}>
-                    <Pencil />
-                    Студия треков
-                  </button>
-                )}
-                <button
-                  onClick={() => {
-                    tab(false);
-                    editOffset(!editingOffset);
+      <div className="workspace-host" hidden={page === "player" || mini}>
+        <Workspace
+          view={view}
+          section={(k) => go("library", k)}
+          key={previous}
+          page={previous}
+          {...{
+            go,
+            tracks,
+            track,
+            lists,
+            setLists,
+            log,
+            launch,
+            renderRow,
+            design,
+            setDesign,
+            eq,
+            setEq,
+            backups,
+            open,
+            folders,
+            onlineUpdates,
+            windowsDesktop,
+            runUpdate,
+            updating,
+          }}
+          refresh={() => nativePick("refresh")}
+          about={() => about.current.showModal()}
+        />
+      </div>
+      {page !== "player" && !mini && (
+        <>
+          <Bar
+            {...{
+              track,
+              cover,
+              playing,
+              toggle,
+              time,
+              duration,
+              seek,
+              step,
+              volume,
+              level,
+              applyCover,
+            }}
+            favorite={() => patch(track, { favorite: !track.favorite })}
+            expand={() => go("player")}
+            queue={() => {
+              tab(true);
+              go("player");
+            }}
+          />
+        </>
+      )}
+      {(page === "player" || mini) && (
+        <>
+          <main className={small && !focus && !mini ? "compact" : ""}>
+            <section className="player" inert={mode === 2}>
+              <button
+                key={String(small)}
+                className="art"
+                disabled={focus}
+                onClick={() => collapse(!small)}
+                aria-label={small ? "Открыть плеер" : "Свернуть плеер"}
+              >
+                <img
+                  key={cover}
+                  crossOrigin="anonymous"
+                  src={cover}
+                  onLoad={applyCover}
+                  onError={(e) => {
+                    if (e.currentTarget.getAttribute("src") !== "/sunset.png")
+                      e.currentTarget.src = "/sunset.png";
+                    setTheme({});
                   }}
-                >
-                  <Timer />
-                  Смещение текста
-                </button>
-                {track.file && (
-                  <button
-                    onClick={() =>
-                      patch(track, {
-                        readingMode:
-                          track.readingMode === "ja"
-                            ? "off"
-                            : track.readingMode === "off"
-                              ? "auto"
-                              : "ja",
-                      })
-                    }
-                  >
-                    <Languages />
-                    Произношение ·{" "}
-                    {
-                      { auto: "Авто", ja: "Японский", off: "Выкл." }[
-                        track.readingMode || "auto"
-                      ]
-                    }
-                  </button>
-                )}
-                {track.file && (
-                  <button onClick={manual}>
-                    <Search />
-                    Поиск в LRCLIB
-                  </button>
-                )}
-                {track.selectedLyrics && track.lrc && (
-                  <button
-                    onClick={() => {
-                      patch(track, { selectedLyrics: null });
-                      tab(false);
-                    }}
-                  >
-                    <FileText />
-                    Вернуть свой .lrc
-                  </button>
-                )}
-                <button onClick={showLrc}>
-                  <FileText />
-                  Загрузить .lrc
-                </button>
-                {track.file && (
-                  <button
-                    onClick={() => {
-                      patch(track, { lrc: null, selectedLyrics: null });
-                      reload(retry + 1);
-                      tab(false);
-                    }}
-                  >
-                    <RefreshCw />
-                    Повторить автопоиск
-                  </button>
-                )}
-                <button onClick={() => collapse(!small)}>
-                  <ChevronDown />
-                  {small ? "Развернуть" : "Свернуть"} плеер
-                </button>
-                {onlineUpdates && (
-                  <button
-                    disabled={!!updating}
-                    onClick={() => runUpdate(false)}
-                  >
-                    <RefreshCw />
-                    Проверить обновления
-                  </button>
-                )}
-                {windowsDesktop && (
-                  <button disabled={!!updating} onClick={() => runUpdate(true)}>
-                    <FolderOpen />
-                    Обновить из файла
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-          {!focus && !queue && editingOffset && (
-            <Offset value={offset} change={changeOffset} />
-          )}
-          {queue && !focus ? (
-            <div className="mt-7 flex flex-col min-h-0 gap-3">
-              <div className="flex items-center gap-3">
-                <Search size={19} />
-                <input
-                  placeholder="Поиск по медиатеке"
-                  className="min-w-0 flex-1"
-                  value={query}
-                  onChange={(e) => search(e.target.value)}
+                  alt="Обложка трека"
                 />
+                <ChevronDown />
+              </button>
+              <div className="meta flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <h1 className="truncate" title={track.title}>
+                    {track.title}
+                  </h1>
+                  <p className="truncate">
+                    {track.artist || "Неизвестный исполнитель"}
+                    {!track.file && " · Демо без звука"}
+                  </p>
+                </div>
                 <Icon
                   icon={Heart}
-                  label="Только избранное"
-                  fill={fav}
-                  cls={fav ? "accent" : ""}
-                  onClick={() => filter(!fav)}
+                  label="Избранное"
+                  fill={track.favorite}
+                  size={25}
+                  cls={track.favorite ? "accent" : ""}
+                  onClick={() =>
+                    track.file
+                      ? patch(track, { favorite: !track.favorite })
+                      : notify(
+                          "Добавьте музыку, чтобы сохранить её в избранном",
+                        )
+                  }
                 />
               </div>
-              {scoped && (
-                <div className="scope">
-                  <b>{scopeTitle}</b>
+              {mini && (
+                <Icon icon={Expand} label="Вернуть окно" onClick={toggleMini} />
+              )}
+              <div className="timeline">
+                <input
+                  type="range"
+                  aria-label="Позиция"
+                  min="0"
+                  max={duration || 1}
+                  step=".01"
+                  value={time}
+                  style={{ "--p": (time / (duration || 1)) * 100 + "%" }}
+                  onChange={(e) => seek(+e.target.value)}
+                />
+                <div className="flex justify-between tabular-nums">
+                  <span>{clock(time)}</span>
+                  <span>{clock(duration)}</span>
+                </div>
+              </div>
+              <div className="controls flex justify-between items-center">
+                <Icon
+                  icon={Shuffle}
+                  label="Перемешать"
+                  cls={random ? "accent" : "dim"}
+                  onClick={() => mix(!random)}
+                />
+                <Icon
+                  icon={SkipBack}
+                  label="Назад"
+                  fill
+                  size={28}
+                  onClick={() => step(-1)}
+                />
+                {control}
+                <Icon
+                  icon={SkipForward}
+                  label="Вперёд"
+                  fill
+                  size={28}
+                  onClick={() => step(1)}
+                />
+                <Icon
+                  icon={repeat === 2 ? Repeat1 : Repeat}
+                  label={
+                    ["Повтор выключен", "Повтор очереди", "Повтор трека"][
+                      repeat
+                    ]
+                  }
+                  cls={repeat ? "accent" : "dim"}
+                  onClick={() => loop((repeat + 1) % 3)}
+                />
+              </div>
+              <div className="volume flex items-center justify-center gap-2">
+                <Icon
+                  icon={volume ? Volume2 : VolumeX}
+                  label="Звук"
+                  size={19}
+                  onClick={() => level(volume ? 0 : 0.72)}
+                />
+                <input
+                  type="range"
+                  aria-label="Громкость"
+                  min="0"
+                  max="1"
+                  step=".01"
+                  value={volume}
+                  style={{ "--p": volume * 100 + "%" }}
+                  onChange={(e) => level(+e.target.value)}
+                />
+              </div>
+            </section>
+            <section className="side flex flex-col min-w-0">
+              <div
+                inert={focus}
+                className="side-tools flex items-center justify-between relative"
+              >
+                <div className="tabs flex">
                   <button
-                    aria-label="Вернуть всю очередь"
-                    onClick={() => setScope(null)}
+                    className={!queue ? "on" : ""}
+                    onClick={() => tab(false)}
                   >
-                    Все треки
+                    <Mic2 size={18} />
+                    Текст
+                  </button>
+                  <button
+                    className={queue ? "on" : ""}
+                    onClick={() => tab(true)}
+                  >
+                    <ListMusic size={19} />
+                    Очередь
                   </button>
                 </div>
-              )}
-              <div className="overflow-auto">
-                {rows}
-                {!rows.length && (
-                  <div className="py-16 text-center opacity-75">
-                    {tracks.length ? (
-                      "Треки не найдены"
-                    ) : (
-                      <button onClick={open}>
-                        Перетащите сюда музыку или выберите файлы
+                <Icon
+                  icon={Ellipsis}
+                  label="Ещё"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    show(!menu);
+                  }}
+                />
+                {menu && (
+                  <div className="menu">
+                    {track.file && (
+                      <button
+                        onClick={() =>
+                          openSheet({ type: "library", initial: track })
+                        }
+                      >
+                        <ListPlus />
+                        Добавить в плейлист
+                      </button>
+                    )}
+                    <button onClick={() => about.current.showModal()}>
+                      <Info />О приложении
+                    </button>
+                    {desktop && folders.length > 0 && (
+                      <button
+                        title={folders.join("\n")}
+                        onClick={() => nativePick("refresh")}
+                      >
+                        <FolderOpen />
+                        Обновить папки · {folders.length}
+                      </button>
+                    )}
+                    {track.file && (
+                      <button onClick={() => editTrack(track.id)}>
+                        <Pencil />
+                        Студия треков
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        tab(false);
+                        editOffset(!editingOffset);
+                      }}
+                    >
+                      <Timer />
+                      Смещение текста
+                    </button>
+                    {track.file && (
+                      <button
+                        onClick={() =>
+                          patch(track, {
+                            readingMode:
+                              track.readingMode === "ja"
+                                ? "off"
+                                : track.readingMode === "off"
+                                  ? "auto"
+                                  : "ja",
+                          })
+                        }
+                      >
+                        <Languages />
+                        Произношение ·{" "}
+                        {
+                          { auto: "Авто", ja: "Японский", off: "Выкл." }[
+                            track.readingMode || "auto"
+                          ]
+                        }
+                      </button>
+                    )}
+                    {track.file && (
+                      <button onClick={manual}>
+                        <Search />
+                        Поиск в LRCLIB
+                      </button>
+                    )}
+                    {track.selectedLyrics && track.lrc && (
+                      <button
+                        onClick={() => {
+                          patch(track, { selectedLyrics: null });
+                          tab(false);
+                        }}
+                      >
+                        <FileText />
+                        Вернуть свой .lrc
+                      </button>
+                    )}
+                    <button onClick={showLrc}>
+                      <FileText />
+                      Загрузить .lrc
+                    </button>
+                    {track.file && (
+                      <button
+                        onClick={() => {
+                          patch(track, { lrc: null, selectedLyrics: null });
+                          reload(retry + 1);
+                          tab(false);
+                        }}
+                      >
+                        <RefreshCw />
+                        Повторить автопоиск
+                      </button>
+                    )}
+                    <button onClick={() => collapse(!small)}>
+                      <ChevronDown />
+                      {small ? "Развернуть" : "Свернуть"} плеер
+                    </button>
+                    {onlineUpdates && (
+                      <button
+                        disabled={!!updating}
+                        onClick={() => runUpdate(false)}
+                      >
+                        <RefreshCw />
+                        Проверить обновления
+                      </button>
+                    )}
+                    {windowsDesktop && (
+                      <button
+                        disabled={!!updating}
+                        onClick={() => runUpdate(true)}
+                      >
+                        <FolderOpen />
+                        Обновить из файла
                       </button>
                     )}
                   </div>
                 )}
               </div>
-            </div>
-          ) : (
-            <Lyrics
-              key={track.id}
-              {...{ track, seek, local, retry, audio, playing, offset }}
-              time={track.file && playing ? 0 : time}
-              remember={rememberLyrics}
-              manual={manual}
-              centered={focus}
-              open={pickLrc}
-            />
-          )}
-        </section>
-      </main>
-      <button
-        className="corner-mode"
-        title={["Скрыть интерфейс", "Только текст", "Вернуть интерфейс"][mode]}
-        aria-label={
-          ["Скрыть интерфейс", "Только текст", "Вернуть интерфейс"][mode]
-        }
-        onClick={() => {
-          show(false);
-          setMode((m) => (m + 1) % 3);
-        }}
-      >
-        <span>
-          {mode === 0 ? (
-            <Scan />
-          ) : mode === 1 ? (
-            <TextAlignCenter />
-          ) : (
-            <PanelsTopLeft />
-          )}
-        </span>
-      </button>
+              {!focus && !queue && editingOffset && (
+                <Offset value={offset} change={changeOffset} />
+              )}
+              {queue && !focus ? (
+                <div className="mt-7 flex flex-col min-h-0 gap-3">
+                  <div className="flex items-center gap-3">
+                    <Search size={19} />
+                    <input
+                      placeholder="Поиск по медиатеке"
+                      className="min-w-0 flex-1"
+                      value={query}
+                      onChange={(e) => search(e.target.value)}
+                    />
+                    <Icon
+                      icon={Heart}
+                      label="Только избранное"
+                      fill={fav}
+                      cls={fav ? "accent" : ""}
+                      onClick={() => filter(!fav)}
+                    />
+                  </div>
+                  {scoped && (
+                    <div className="scope">
+                      <b>{scopeTitle}</b>
+                      <button
+                        aria-label="Вернуть всю очередь"
+                        onClick={() => setScope(null)}
+                      >
+                        Все треки
+                      </button>
+                    </div>
+                  )}
+                  <div className="queue-scroll">
+                    {rows.length > 0 && (
+                      <VirtualRows key={query + fav} items={rows}>
+                        {(t) => (
+                          <Row
+                            key={t.id}
+                            item={t}
+                            active={t === track}
+                            choose={() => choose(t)}
+                            addTo={() =>
+                              openSheet({ type: "library", initial: t })
+                            }
+                            edit={() => editTrack(t.id)}
+                            remove={() => remove(t)}
+                          />
+                        )}
+                      </VirtualRows>
+                    )}
+                    {!rows.length && (
+                      <div className="py-16 text-center opacity-75">
+                        {tracks.length ? (
+                          "Треки не найдены"
+                        ) : (
+                          <button onClick={open}>
+                            Перетащите сюда музыку или выберите файлы
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <React.Suspense fallback={null}>
+                  <Lyrics
+                    key={track.id}
+                    {...{ track, seek, local, retry, audio, playing, offset }}
+                    time={track.file && playing ? 0 : time}
+                    remember={rememberLyrics}
+                    manual={manual}
+                    centered={focus}
+                    open={pickLrc}
+                  />
+                </React.Suspense>
+              )}
+            </section>
+          </main>
+          <button
+            className="corner-mode"
+            title={
+              ["Скрыть интерфейс", "Только текст", "Вернуть интерфейс"][mode]
+            }
+            aria-label={
+              ["Скрыть интерфейс", "Только текст", "Вернуть интерфейс"][mode]
+            }
+            onClick={() => {
+              show(false);
+              setMode((m) => (m + 1) % 3);
+            }}
+          >
+            <span>
+              {mode === 0 ? (
+                <Scan />
+              ) : mode === 1 ? (
+                <TextAlignCenter />
+              ) : (
+                <PanelsTopLeft />
+              )}
+            </span>
+          </button>
+        </>
+      )}
       <dialog ref={about} className="about" aria-labelledby="about-title">
         <div className="flex items-center justify-between">
           <h2 id="about-title">О приложении</h2>
@@ -1609,15 +1459,13 @@ function App() {
         <h3>Что нового в {version}</h3>
         <ul>
           <li>
-            Медиатека с плейлистами, альбомами, исполнителями и статистикой
-            прослушиваний.
+            Главная с быстрым доступом к музыке. Создавай плейлисты, пока трек
+            играет в нижней панели.
           </li>
+          <li>Док для навигации и ежедневная резервная копия в настройках.</li>
           <li>
-            Мини-плеер поверх окон, эквалайзер, цветовые темы и настройка текста
-            песен.
-          </li>
-          <li>
-            Проверка подписанных обновлений через GitHub Releases при запуске.
+            Ускорена прокрутка очереди. При обновлении папок сохраняются правки
+            из студии.
           </li>
         </ul>
         {windowsDesktop && (
@@ -1688,13 +1536,13 @@ function App() {
             save={async (changes) => {
               const next = { ...editing, ...changes, edited: true };
               try {
-                await set(next.id, next);
+                await store.edit(next.id, { ...changes, edited: true });
               } catch {
                 throw Error(
                   "Не удалось сохранить изменения. Проверьте свободное место.",
                 );
               }
-              library((old) => old.map((t) => (t.id === next.id ? next : t)));
+
               changeOffset(changes.offsetMs, next.id);
               editTrack(null);
               notify("Трек сохранён");
@@ -1707,15 +1555,14 @@ function App() {
             tracks={tracks}
             offsets={offsets}
             close={() => openCollection(null)}
-            complete={(items) => {
-              const merged = new Map(tracks.map((t) => [t.id, t]));
+            complete={async (items) => {
+              await store.commit(() => items);
               const nextOffsets = { ...offsets };
               for (const item of items) {
-                merged.set(item.id, item);
                 delete nextOffsets[item.id];
               }
               storeOffsets(nextOffsets);
-              library([...merged.values()]);
+
               setScope(null);
               openCollection(null);
               filter(false);

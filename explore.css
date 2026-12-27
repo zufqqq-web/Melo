@@ -53,17 +53,17 @@
 .sheet-top {
   margin-bottom: 20px;
 }
-.sheet h2 {
+:is(.sheet, .desk) h2 {
   font-size: 32px;
   letter-spacing: -0.05em;
   font-weight: 650;
 }
-.sheet h3 {
+:is(.sheet, .desk) h3 {
   font-size: 19px;
   font-weight: 600;
   margin: 18px 0 12px;
 }
-.sheet p {
+:is(.sheet, .desk) p {
   color: var(--secondary);
   margin: 18px 0;
 }
@@ -72,21 +72,21 @@
 .swatches {
   flex-wrap: wrap;
 }
-.sheet .pill {
+:is(.sheet, .desk) .pill {
   padding: 11px 15px;
   font-size: 14px;
 }
-.sheet button[aria-pressed="true"],
-.sheet .pill:hover,
+:is(.sheet, .desk) button[aria-pressed="true"],
+:is(.sheet, .desk) .pill:hover,
 .group-head .pill:not(:disabled) {
   background: var(--accent);
   color: var(--on-accent);
   border-radius: 15px;
 }
-.sheet button:disabled {
+:is(.sheet, .desk) button:disabled {
   opacity: 0.48;
 }
-.sheet .icon {
+:is(.sheet, .desk) .icon {
   flex: none;
 }
 .shelf {
@@ -96,7 +96,7 @@
   scrollbar-width: thin;
   padding-right: 6px;
 }
-.sheet input:not([type="range"]) {
+:is(.sheet, .desk) input:not([type="range"]) {
   background: var(--muted);
   width: 100%;
   padding: 13px 18px;
@@ -373,7 +373,7 @@
   .entry .icon {
     width: 32px;
   }
-  .sheet h2 {
+  :is(.sheet, .desk) h2 {
     font-size: 25px;
   }
   .shell header > div:first-child {
@@ -392,7 +392,7 @@
   .chips {
     gap: 5px;
   }
-  .sheet .pill {
+  :is(.sheet, .desk) .pill {
     padding: 10px;
   }
   .shelf {

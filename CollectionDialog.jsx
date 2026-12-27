@@ -9,7 +9,7 @@ import {
   Heart,
   Music2,
 } from "lucide-react";
-import { setMany } from "idb-keyval";
+
 import "./search.css";
 import "./collection.css";
 
@@ -95,8 +95,7 @@ export function CollectionDialog({ tracks, offsets, source, close, complete }) {
         (i, n) => status("Импорт · " + i + " / " + n),
         replace,
       );
-      await setMany(items.map((t) => [t.id, t]));
-      complete(items);
+      await complete(items);
     } catch (e) {
       message(e);
       archive.current?.close();

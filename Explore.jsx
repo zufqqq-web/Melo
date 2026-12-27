@@ -18,10 +18,13 @@ import {
   ChartNoAxesColumn,
 } from "lucide-react";
 import { bands, presets, groupTracks, toggleTrack } from "./listening";
-import { mediaUrl, releaseUrl } from "./desktop";
+import { useCover } from "./useCover";
 import "./explore.css";
+import { VirtualRows } from "./Queue";
 
 const sectionNames = {
+  tracks: "Треки",
+  favorites: "Избранное",
   lists: "Плейлисты",
   artists: "Исполнители",
   albums: "Альбомы",
@@ -189,20 +192,15 @@ export function Equalizer({ values, set }) {
     </div>
   );
 }
-function Art({ file, icon: Icon = Music2 }) {
-  const [src, set] = useState("");
-  useEffect(() => {
-    if (!file) {
-      set("");
-      return;
-    }
-    const url = mediaUrl(file);
-    set(url);
-    return () => releaseUrl(url);
-  }, [file]);
+export function Art({ file, icon: Icon = Music2 }) {
+  const src = useCover(file);
   return (
     <span className="tile">
-      {src ? <img loading="lazy" src={src} alt="" /> : <Icon />}
+      {src ? (
+        <img loading="lazy" decoding="async" src={src} alt="" />
+      ) : (
+        <Icon />
+      )}
     </span>
   );
 }
@@ -278,8 +276,19 @@ function Stats({ log, byId, launch }) {
     </>
   );
 }
-function LibraryBrowser({ tracks, lists, setLists, log, launch, initial }) {
-  const [section, setSection] = useState(initial ? "lists" : "artists"),
+function LibraryBrowser({
+  tracks,
+  lists,
+  setLists,
+  log,
+  launch,
+  initial,
+  start,
+  renderRow,
+}) {
+  const [section, setSection] = useState(
+      start || (initial ? "lists" : "artists"),
+    ),
     [key, select] = useState(null);
   const [name, rename] = useState(""),
     [editing, edit] = useState(false),
@@ -301,8 +310,15 @@ function LibraryBrowser({ tracks, lists, setLists, log, launch, initial }) {
   );
   const group = groups.find((g) => g.key === key);
   const matches = (s) => s.toLowerCase().includes(query.toLowerCase().trim());
-  const subset = (editing ? tracks : group?.items || []).filter((t) =>
-    matches([t.title, t.artist, t.album].join(" ")),
+  const all = section === "tracks" || section === "favorites";
+  const subset = useMemo(
+    () =>
+      (editing || all ? tracks : group?.items || []).filter(
+        (t) =>
+          (section !== "favorites" || t.favorite) &&
+          matches([t.title, t.artist, t.album].join(" ")),
+      ),
+    [editing, section, tracks, group, query],
   );
   function open(k) {
     select(k);
@@ -337,19 +353,27 @@ function LibraryBrowser({ tracks, lists, setLists, log, launch, initial }) {
   return (
     <>
       <div className="chips">
-        {Object.entries(sectionNames).map(([k, label]) => (
-          <button
-            key={k}
-            className="pill"
-            aria-pressed={section === k}
-            onClick={() => {
-              open(null);
-              setSection(k);
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        {Object.entries(sectionNames)
+          .filter(([k]) =>
+            !start
+              ? !["tracks", "favorites"].includes(k)
+              : start === "lists"
+                ? false
+                : k !== "lists",
+          )
+          .map(([k, label]) => (
+            <button
+              key={k}
+              className="pill"
+              aria-pressed={section === k}
+              onClick={() => {
+                open(null);
+                setSection(k);
+              }}
+            >
+              {label}
+            </button>
+          ))}
       </div>
       <div className="shelf" key={section + (key || "")}>
         {section === "stats" ? (
@@ -453,7 +477,21 @@ function LibraryBrowser({ tracks, lists, setLists, log, launch, initial }) {
               value={query}
               onChange={(e) => search(e.target.value)}
             />
-            {section === "history" ? (
+            {all ? (
+              subset.length ? (
+                <VirtualRows key={query} items={subset}>
+                  {renderRow}
+                </VirtualRows>
+              ) : (
+                <p>
+                  {query
+                    ? "Треки не найдены"
+                    : section === "favorites"
+                      ? "Отмечай любимые треки сердечком"
+                      : "Добавь музыку в медиатеку"}
+                </p>
+              )
+            ) : section === "history" ? (
               <>
                 {history.map((t, i) => {
                   const song = byId.get(t.id);
@@ -475,62 +513,66 @@ function LibraryBrowser({ tracks, lists, setLists, log, launch, initial }) {
               </>
             ) : group ? (
               <>
-                {subset.map((t) => {
-                  const inList = group.ids?.includes(t.id);
-                  const toggle = () =>
-                    update({ ids: toggleTrack(group.ids, t.id) });
-                  return (
-                    <Entry
-                      key={t.id}
-                      title={t.title}
-                      caption={t.artist || "Без исполнителя"}
-                      cover={t.cover}
-                      onClick={editing ? toggle : () => launch(t, group)}
-                    >
-                      {playlist &&
-                        (editing ? (
-                          <button
-                            className="icon"
-                            aria-pressed={inList}
-                            aria-label={
-                              inList
-                                ? "Убрать из плейлиста"
-                                : "Добавить в плейлист"
-                            }
-                            onClick={toggle}
-                          >
-                            {inList ? <Check /> : <Plus />}
-                          </button>
-                        ) : (
-                          <>
-                            <button
-                              className="icon"
-                              aria-label="Выше"
-                              disabled={group.ids[0] === t.id}
-                              onClick={() => move(t.id, -1)}
-                            >
-                              <ArrowUp size={17} />
-                            </button>
-                            <button
-                              className="icon"
-                              aria-label="Ниже"
-                              disabled={group.ids.at(-1) === t.id}
-                              onClick={() => move(t.id, 1)}
-                            >
-                              <ArrowDown size={17} />
-                            </button>
-                            <button
-                              className="icon"
-                              aria-label="Убрать из плейлиста"
-                              onClick={toggle}
-                            >
-                              <X size={17} />
-                            </button>
-                          </>
-                        ))}
-                    </Entry>
-                  );
-                })}
+                {subset.length > 0 && (
+                  <VirtualRows key={query} items={subset}>
+                    {(t) => {
+                      const inList = group.ids?.includes(t.id);
+                      const toggle = () =>
+                        update({ ids: toggleTrack(group.ids, t.id) });
+                      return (
+                        <Entry
+                          key={t.id}
+                          title={t.title}
+                          caption={t.artist || "Без исполнителя"}
+                          cover={t.cover}
+                          onClick={editing ? toggle : () => launch(t, group)}
+                        >
+                          {playlist &&
+                            (editing ? (
+                              <button
+                                className="icon"
+                                aria-pressed={inList}
+                                aria-label={
+                                  inList
+                                    ? "Убрать из плейлиста"
+                                    : "Добавить в плейлист"
+                                }
+                                onClick={toggle}
+                              >
+                                {inList ? <Check /> : <Plus />}
+                              </button>
+                            ) : (
+                              <>
+                                <button
+                                  className="icon"
+                                  aria-label="Выше"
+                                  disabled={group.ids[0] === t.id}
+                                  onClick={() => move(t.id, -1)}
+                                >
+                                  <ArrowUp size={17} />
+                                </button>
+                                <button
+                                  className="icon"
+                                  aria-label="Ниже"
+                                  disabled={group.ids.at(-1) === t.id}
+                                  onClick={() => move(t.id, 1)}
+                                >
+                                  <ArrowDown size={17} />
+                                </button>
+                                <button
+                                  className="icon"
+                                  aria-label="Убрать из плейлиста"
+                                  onClick={toggle}
+                                >
+                                  <X size={17} />
+                                </button>
+                              </>
+                            ))}
+                        </Entry>
+                      );
+                    }}
+                  </VirtualRows>
+                )}
                 {!subset.length && (
                   <p>
                     {!tracks.length

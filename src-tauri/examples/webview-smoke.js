@@ -15,6 +15,18 @@
     await delay(700);
     const a = el("audio");
     result.restored = !!a.src;
+    const checkpoint = sessionStorage.getItem("smoke-restore");
+    if (checkpoint) {
+      sessionStorage.removeItem("smoke-restore");
+      Object.assign(result, JSON.parse(checkpoint));
+      result.recovery =
+        !!a.src &&
+        localStorage.getItem("melo.design") === result.expectedDesign;
+      delete result.expectedDesign;
+      result.ok = result.ok && result.recovery;
+      await window.__TAURI_INTERNALS__.invoke("finish", { result });
+      return;
+    }
     // Open before lyrics search so its lazy stylesheet cannot mask regressions.
     el("header .collection").click();
     const pack = await find(() => el("dialog.pack[open]"));
@@ -35,6 +47,26 @@
     await find(() => filters[1].getAttribute("aria-pressed") === "true");
     pack.querySelector('[aria-label="Закрыть"]').click();
     await find(() => !pack.open);
+    const dock = async (page) => {
+      (await find(() => el('[data-page="' + page + '"]'))).click();
+      await find(() => el('[data-page="' + page + '"][aria-current]'));
+    };
+    result.layout =
+      el(".now").getBoundingClientRect().bottom <= innerHeight + 1 &&
+      el(".hero").clientWidth > 400 &&
+      el(".workspace").scrollWidth <= el(".workspace").clientWidth;
+    await dock("library");
+    await dock("settings");
+    await find(() => el(".backup"));
+    if (a.src) {
+      const save = await find(() => el(".backup button:not(:disabled)"));
+      save.click();
+      await find(() => el(".backup").innerText.includes("Последняя копия"));
+      result.backup = true;
+    }
+    await dock("home");
+    el(".song-info button").click();
+    await find(() => el("main .play"));
     el('[title="Ещё"]').click();
     const about = await find(() =>
       Array.from(document.querySelectorAll(".menu button")).find((b) =>
@@ -112,9 +144,9 @@
     const button = async (label) =>
       (
         await find(() =>
-          Array.from(document.querySelectorAll("dialog.sheet button")).find(
-            (b) => b.textContent.trim() === label,
-          ),
+          Array.from(
+            document.querySelectorAll("dialog.sheet button,.desk button"),
+          ).find((b) => b.textContent.trim() === label),
         )
       ).click();
     const close = async () => {
@@ -139,8 +171,9 @@
     await close();
     await a.play();
     await delay(1450);
-    a.pause();
+    const before = a.currentTime;
     await click('[title="Медиатека"]');
+    await find(() => el(".now"));
     await button("История");
     await find(() => el(".shelf .entry"));
     await button("Статистика");
@@ -148,7 +181,7 @@
     await button("Альбомы");
     await click(".shelf .entry button");
     await find(() => el(".group-head"));
-    await button("Плейлисты");
+    await dock("lists");
     const name = await find(() => el('[aria-label="Название плейлиста"]'));
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -156,9 +189,13 @@
     ).set.call(name, "Тест Melo");
     name.dispatchEvent(new Event("input", { bubbles: true }));
     await button("Создать");
-    await click('.sheet [aria-label="Добавить в плейлист"]');
+    await click('.desk [aria-label="Добавить в плейлист"]');
     await button("Готово");
+    await delay(300);
+    result.continuous =
+      el("audio") === a && !a.paused && a.currentTime > before;
     await button("Слушать");
+    await click('.bar-tools [title="Очередь"]');
     await find(() => el(".scope"));
     result.library = el(".scope").textContent.includes("Тест Melo");
     await click('[aria-label="Вернуть всю очередь"]');
@@ -194,12 +231,33 @@
       result.about &&
       result.collection &&
       result.queue &&
+      result.layout &&
+      (!result.restored || result.backup) &&
+      result.continuous &&
       result.library &&
       result.eq &&
       result.design &&
       result.mini &&
       (window.meloSmokeOffline || api.ok);
+    if (result.ok) {
+      await click('[title="Медиатека"]');
+      await dock("settings");
+      const save = await find(() => el(".backup button:not(:disabled)"));
+      save.click();
+      await delay(500);
+      const restore = await find(() =>
+        el(".backup button:last-child:not(:disabled)"),
+      );
+      result.expectedDesign = localStorage.getItem("melo.design");
+      sessionStorage.setItem("smoke-restore", JSON.stringify(result));
+      localStorage.setItem("melo.design", "{}");
+      window.confirm = () => true;
+      restore.click();
+      await delay(4000);
+      throw Error("Recovery did not reload");
+    }
   } catch (e) {
+    result.ok = false;
     result.error = String(e);
     result.state = document.body.innerText.slice(-160);
   }
