@@ -61,9 +61,20 @@ fn install_file(app: &AppHandle, trusted: &str) -> Result<(), &'static str> {
     }
     let (header, exe) = parse_package(&bytes)?;
     let update = verify_package(app, &header, exe)?;
+    let source = publisher_message(&header, trusted);
+    if confirm(app, &update, &source) {
+        update
+            .install(exe)
+            .map_err(|_| "Не удалось запустить установщик")?;
+    }
+    Ok(())
+}
+
+// Only called after verification of the installer and signed version.
+fn publisher_message(header: &Header, trusted: &str) -> String {
     let key = header.pubkey.trim();
-    let source = if key == trusted {
-        "Официальное обновление Melo".to_owned()
+    if !trusted.trim().is_empty() && key == trusted.trim() {
+        "Официальное обновление Melo. Подпись издателя проверена.".to_owned()
     } else {
         let fingerprint: String = Sha256::digest(key.as_bytes())
             .iter()
@@ -72,13 +83,7 @@ fn install_file(app: &AppHandle, trusted: &str) -> Result<(), &'static str> {
         format!(
             "Сторонняя сборка. Издатель не проверен Melo.\nУстановщик может выполнять произвольный код. Устанавливайте только после сверки SHA-256 ключа с доверенным автором по независимому каналу.\n\n{fingerprint}"
         )
-    };
-    if confirm(app, &update, &source) {
-        update
-            .install(exe)
-            .map_err(|_| "Не удалось запустить установщик")?;
     }
-    Ok(())
 }
 
 #[tauri::command]
@@ -188,6 +193,15 @@ mod tests {
             .build(context)
             .unwrap();
         let update = verify_package(app.handle(), &header, exe).unwrap();
+        if std::env::var_os("MELO_EXPECT_OFFICIAL").is_some() {
+            let config: serde_json::Value =
+                serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+            let trusted = config["plugins"]["updater"]["pubkey"].as_str().unwrap();
+            assert_eq!(config["plugins"]["updater"]["requireSignedVersion"], true);
+            assert!(publisher_message(&header, trusted).starts_with("Официальное"));
+            assert!(publisher_message(&header, "").starts_with("Сторонняя"));
+            println!("Official with configured key, third-party on unconfigured clients");
+        }
         println!("Verified {} -> {}", update.current_version, update.version);
     }
 
@@ -210,6 +224,14 @@ mod tests {
         let (mut header, exe) = parse_package(data.as_bytes()).unwrap();
         let update = verify_package(app.handle(), &header, exe).unwrap();
         assert_eq!(update.version, "9.0.0");
+        let config: serde_json::Value =
+            serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        let trusted = config["plugins"]["updater"]["pubkey"].as_str().unwrap();
+        assert!(publisher_message(&header, trusted).starts_with("Сторонняя"));
+        assert!(publisher_message(&header, "").starts_with("Сторонняя"));
+        assert!(publisher_message(&header, &header.pubkey).starts_with("Официальное"));
+        let forged = Header { pubkey: trusted.to_owned(), ..serde_json::from_value(metadata.clone()).unwrap() };
+        assert!(verify_package(app.handle(), &forged, exe).is_err());
         assert!(verify_package(app.handle(), &header, b"MZ-tampered").is_err());
         header.version = "10.0.0".into();
         assert!(verify_package(app.handle(), &header, exe).is_err());

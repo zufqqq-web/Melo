@@ -1,12 +1,12 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "Melo",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "identifier": "app.melo.player",
   "plugins": {
     "updater": {
-      "pubkey": "",
-      "endpoints": [],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDNDRjIwODg4MDYzNkIxQTIKUldTaXNUWUdpQWp5UEZWY0k0aEdlYTloajI0MlNnbERXRWR2S0d6VEN0YmFFWmtpQnNuREk2MkwK",
+      "endpoints": ["https://github.com/zufqqq-web/Melo/releases/latest/download/latest.json"],
       "requireSignedVersion": true
     }
   },

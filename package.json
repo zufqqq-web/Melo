@@ -1,6 +1,6 @@
 {
   "name": "md3",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "description": "",
   "scripts": {
     "test": "node --test music.test.js scripts/update.test.mjs",

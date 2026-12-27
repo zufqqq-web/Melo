@@ -65,6 +65,12 @@
     el(".tabs button:first-child").click();
     await find(() => el(".current")?.innerText === "Second");
     a.pause();
+    const faces = await document.fonts.load('600 24px "Google Sans"', "Melo Музыка");
+    result.googleSans =
+      faces.length >= 2 && faces.every((face) => face.status === "loaded") &&
+      [el(".current"), el(".meta h1")].every((node) =>
+        getComputedStyle(node).fontFamily.startsWith('"Google Sans"'),
+      );
     if (!el(".meta .accent")) el(".meta .icon").click();
     await delay(350);
     result.saved = (
@@ -86,6 +92,7 @@
       result.duration === 20 &&
       result.playing &&
       result.lyrics === "Second" &&
+      result.googleSans &&
       result.saved === 1 &&
       result.about &&
       result.queue &&
