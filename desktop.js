@@ -65,5 +65,5 @@ export async function saveArchive(url, filename) {
 }
 export const loadPreferences = () =>
   desktop ? invoke("load_preferences") : Promise.resolve(null);
-export const savePreferences = (settings) =>
-  invoke("save_preferences", { settings });
+export const savePreferences = (settings, flush = false) =>
+  invoke("save_preferences", { settings, flush });

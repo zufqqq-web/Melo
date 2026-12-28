@@ -23,7 +23,8 @@ export function equalizer(media) {
   filters
     .reduce((node, filter) => node.connect(filter), trim)
     .connect(context.destination);
-  context.createMediaElementSource(media).connect(trim);
+  for (const element of [media].flat())
+    context.createMediaElementSource(element).connect(trim);
   return {
     resume: () => context.resume(),
     set(values) {

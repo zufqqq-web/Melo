@@ -107,27 +107,7 @@ export function Design({ value, set }) {
   return (
     <div className="design">
       <h3>{tr("Цветовая тема")}</h3>
-      <div className="swatches">
-        {Object.entries(colors).map(([key, [label, c]]) => (
-          <button
-            key={key}
-            aria-pressed={key === value.theme}
-            onClick={() => change({ theme: key })}
-          >
-            <span
-              style={{
-                background:
-                  key === "cover"
-                    ? "conic-gradient(#ffae88,#b4aeff,#7be1c3,#ffae88)"
-                    : c,
-              }}
-            >
-              {key === value.theme && <Check />}
-            </span>
-            {tr(label)}
-          </button>
-        ))}
-      </div>
+      <Swatches theme={value.theme} choose={(theme) => change({ theme })} />
       <div className="sample" style={{ textAlign: value.align || "left" }}>
         <div>{tr("Тают крыши вдали")}</div>
         <b>{tr("Солнце тонет в волнах")}</b>
@@ -677,3 +657,29 @@ function LibraryBrowser({
 }
 
 export const LibraryView = React.memo(LibraryBrowser);
+
+export function Swatches({ theme, choose }) {
+  return (
+    <div className="swatches">
+      {Object.entries(colors).map(([key, [label, c]]) => (
+        <button
+          key={key}
+          aria-pressed={key === theme}
+          onClick={() => choose(key)}
+        >
+          <span
+            style={{
+              background:
+                key === "cover"
+                  ? "conic-gradient(#ffae88,#b4aeff,#7be1c3,#ffae88)"
+                  : c,
+            }}
+          >
+            {key === theme && <Check />}
+          </span>
+          {tr(label)}
+        </button>
+      ))}
+    </div>
+  );
+}

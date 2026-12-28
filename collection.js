@@ -300,6 +300,7 @@ export async function openCollection(files, existing) {
             });
           }
           tracks.push({
+            visual: current?.visual,
             id: current?.id ?? "melo:" + r.uid,
             order: current?.order ?? order + i,
             edited: true,

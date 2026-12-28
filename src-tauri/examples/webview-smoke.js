@@ -210,6 +210,15 @@
     a.pause();
     await click('[data-scheme-choice="dark"]');
     result.themes = !!(await find(() => el('.shell[data-scheme="dark"]')));
+    await click(".track-themes .swatches button:nth-child(4)");
+    await find(
+      () => el(".shell").style.getPropertyValue("--accent") === "#abcaff",
+    );
+    await click(".track-themes .chips button:nth-child(2)");
+    await find(() => el('.shell[data-scheme="light"]'));
+    await click(".track-themes .chips button:last-child");
+    await find(() => el('.shell[data-scheme="dark"]'));
+    result.trackTheme = true;
     await button("Мята");
     await button("Справа");
     await find(() => el('[data-align="right"]'));
@@ -309,6 +318,35 @@
     if (result.ok) {
       await click("[data-back]");
       await dock("settings");
+      const slider = await find(() => el(".fade-control input"));
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set.call(slider, "3");
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
+      const b = document.querySelectorAll("audio")[1];
+      await find(() => b.readyState >= 2);
+      a.currentTime = 18;
+      await a.play();
+      await find(() => !b.paused && b.volume > 0 && a.volume > 0);
+      await find(() => a.paused && !b.paused && b.currentTime > 1);
+      b.pause();
+      b.currentTime = 0;
+      await delay(300);
+      result.crossfade = true;
+      await click('.now [title="Предыдущий"]');
+      const previous = await find(() =>
+        Array.from(document.querySelectorAll("audio")).find(
+          (item) =>
+            !item.paused && decodeURIComponent(item.src).includes("Проверка"),
+        ),
+      );
+      previous.pause();
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set.call(slider, "0");
+      slider.dispatchEvent(new Event("input", { bubbles: true }));
       await changeLocale("en", "Settings");
       await click('[data-scheme-choice="light"]');
       await find(

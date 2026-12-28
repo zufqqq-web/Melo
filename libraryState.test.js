@@ -68,3 +68,56 @@ test("queue renders a bounded window including last track", () => {
   assert.ok(end - first <= 18);
   assert.deepEqual(windowRange(0, 0, 500), [0, 0]);
 });
+
+test("large refresh publishes once and keeps track themes edited during import", async () => {
+  let writes = 0,
+    visible = [];
+  const store = createLibrary(
+    async () => writes++,
+    async () => {},
+    (items) => (visible = items),
+  );
+  const items = Array.from({ length: 20000 }, (_, id) => ({
+    id: String(id),
+    title: "old",
+  }));
+  store.replace(items);
+  const original = new Map(items.map((t) => [t.id, t]));
+  await store.edit("103", { visual: { theme: "iris" } });
+  const batch = items.map((t) => ({ ...t, title: "new" }));
+  await store.commit((current) => mergeBatch(current, batch, original));
+  assert.equal(writes, 2);
+  assert.equal(visible.length, 20000);
+  assert.deepEqual(visible[103], {
+    id: "103",
+    title: "new",
+    visual: { theme: "iris" },
+  });
+});
+
+test("native batches stay invisible until Rust confirms saved file grants", async () => {
+  const { scanLibrary } = await import("./nativeImport.js");
+  const { store, read, disk } = fixture();
+  const scan = async (source, receive) => {
+    receive([{ id: "a" }], 1, 2);
+    receive([{ id: "b" }], 2, 2);
+    assert.equal(read().length, 0);
+    if (source === "failed") throw Error("grant storage failed");
+    return { folders: [], total: 2 };
+  };
+  await assert.rejects(
+    scanLibrary("failed", [], store, () => {}, scan),
+    /grant storage/,
+  );
+  assert.equal(disk.size, 0);
+  const { first, count } = await scanLibrary(
+    "files",
+    [],
+    store,
+    () => {},
+    scan,
+  );
+  assert.equal(first.id, "a");
+  assert.equal(count, 2);
+  assert.equal(disk.size, 2);
+});

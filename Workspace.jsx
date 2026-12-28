@@ -1,3 +1,4 @@
+import { TrackThemes } from "./TrackThemes";
 import { tr, languages } from "./i18n.js";
 import React, { useMemo } from "react";
 import {
@@ -154,6 +155,9 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
   );
 }
 function Preferences({
+  tracks,
+  track,
+  saveVisual,
   locale,
   switchLanguage,
   design,
@@ -211,7 +215,26 @@ function Preferences({
       <section>
         <h2>{tr("Эквалайзер")}</h2>
         <Equalizer values={eq} set={setEq} />
+        <label className="fade-control">
+          {tr("Плавный переход")} · {design.fade || 0} {tr("сек.")}
+          <input
+            type="range"
+            min="0"
+            max="10"
+            step="1"
+            value={design.fade || 0}
+            onChange={(e) =>
+              setDesign({ ...design, fade: Number(e.target.value) })
+            }
+          />
+        </label>
+        <small>
+          {tr(
+            "При 0 сек. следующий трек загружается заранее и играет без наложения.",
+          )}
+        </small>
       </section>
+      <TrackThemes {...{ tracks, track, saveVisual, design }} />
       <Backups state={backups} />
       <section>
         <h3>{tr("Приложение")}</h3>
@@ -283,7 +306,6 @@ export function Bar({
   step,
   volume,
   level,
-  applyCover,
   favorite,
   expand,
   queue,
@@ -293,7 +315,7 @@ export function Bar({
     <footer className="now">
       <div className="song-info">
         <button onClick={expand} title={tr("Открыть плеер")}>
-          <img crossOrigin="anonymous" src={cover} onLoad={applyCover} alt="" />
+          <img crossOrigin="anonymous" src={cover} alt="" />
           <span>
             <b>{active ? track.title : tr("Открыть плеер")}</b>
             <small>

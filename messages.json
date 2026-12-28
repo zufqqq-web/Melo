@@ -1648,5 +1648,75 @@
     "Melo update available",
     "Melo yangilanishi mavjud",
     "Melo жаңартуы қолжетімді"
+  ],
+  "Плавный переход": [
+    "Crossfade",
+    "Silliq o‘tish",
+    "Бірқалыпты ауысу"
+  ],
+  "сек.": [
+    "sec.",
+    "son.",
+    "сек."
+  ],
+  "При 0 сек. следующий трек загружается заранее и играет без наложения.": [
+    "At 0 seconds the next track is preloaded and plays without overlap.",
+    "0 soniyada keyingi trek oldindan yuklanib, ustma-ust ijro etilmaydi.",
+    "0 секундта келесі трек алдын ала жүктеліп, қабаттаспай ойнатылады."
+  ],
+  "Темы треков": [
+    "Track themes",
+    "Trek mavzulari",
+    "Трек тақырыптары"
+  ],
+  "Добавьте музыку, чтобы настроить темы треков": [
+    "Add music to customize track themes",
+    "Trek mavzularini sozlash uchun musiqa qo‘shing",
+    "Трек тақырыптарын баптау үшін музыка қосыңыз"
+  ],
+  "Найти трек": [
+    "Find a track",
+    "Trekni topish",
+    "Тректі табу"
+  ],
+  "Показать ещё": [
+    "Show more",
+    "Ko‘proq ko‘rsatish",
+    "Тағы көрсету"
+  ],
+  "Своя тема": [
+    "Custom theme",
+    "Shaxsiy mavzu",
+    "Жеке тақырып"
+  ],
+  "Общая тема": [
+    "Default theme",
+    "Umumiy mavzu",
+    "Ортақ тақырып"
+  ],
+  "Текущий трек": [
+    "Current track",
+    "Joriy trek",
+    "Қазіргі трек"
+  ],
+  "Вернуть общую тему": [
+    "Use default theme",
+    "Umumiy mavzuga qaytish",
+    "Ортақ тақырыпты қайтару"
+  ],
+  "Копия для восстановления · до трёх сохранений": [
+    "Restore point · up to three copies",
+    "Tiklash nuqtasi · uchtagacha nusxa",
+    "Қалпына келтіру нүктесі · үш көшірмеге дейін"
+  ],
+  "Не удалось открыть медиатеку. Перезапустите Melo.": [
+    "Could not open the library. Restart Melo.",
+    "Kutubxona ochilmadi. Melo’ni qayta ishga tushiring.",
+    "Медиатека ашылмады. Melo қолданбасын қайта іске қосыңыз."
+  ],
+  "Ничего не найдено": [
+    "No results",
+    "Hech narsa topilmadi",
+    "Ештеңе табылмады"
   ]
 }

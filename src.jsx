@@ -1,10 +1,10 @@
+import { scanLibrary } from "./nativeImport";
+import { recover } from "./restore";
 import { tr, language, changeLanguage } from "./i18n.js";
 import {
   desktop,
   windowsDesktop,
   updateMelo,
-  mediaUrl,
-  releaseUrl,
   forgetAudio,
   importNative,
 } from "./desktop";
@@ -12,7 +12,9 @@ import {
 import { coverLookup, droppedFiles } from "./music";
 import { version } from "./package.json";
 
-import { coverTheme } from "./theme";
+import { AudioDecks } from "./AudioDecks";
+import { successor } from "./playback";
+import { usePalette } from "./usePalette";
 import React, { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { useLibrary, loadLibrary, usePreferences } from "./useLibrary";
@@ -243,6 +245,7 @@ function App() {
   }
 
   const audio = useRef(),
+    pair = useRef(),
     folder = useRef(),
     input = useRef(),
     lrc = useRef();
@@ -272,16 +275,7 @@ function App() {
   );
   const [mode, setMode] = useState(0);
   const focus = mode !== 0;
-  const [theme, setTheme] = useState({});
-  function applyCover(event) {
-    const image = event.currentTarget;
-    if (cover === "/sunset.png") return setTheme({});
-    try {
-      setTheme(coverTheme(image));
-    } catch {
-      setTheme({});
-    }
-  }
+  const theme = usePalette(cover);
   const [time, tick] = useState(18),
     [playing, play] = useState(false),
     [duration, length] = useState(64);
@@ -334,11 +328,18 @@ function App() {
     { theme: "cover", scale: 100, align: "" },
     notify,
   );
-  const playerStyle = useMemo(
-    () => ({ ...appearance(design, theme), "--line-align": design.align }),
-    [design, theme],
+  const activeDesign = useMemo(
+    () => ({ ...design, ...track.visual }),
+    [design, track.visual],
   );
-  const [eq, setEq, activate] = useEqualizer(audio, notify);
+  const playerStyle = useMemo(
+    () => ({
+      ...appearance(activeDesign, theme),
+      "--line-align": design.align,
+    }),
+    [activeDesign, theme],
+  );
+  const [eq, setEq, activate] = useEqualizer(pair, notify);
   const [mini, toggleMini] = useMini(notify);
   const log = useListening(audio, track, notify);
   const [scope, setScope] = useState(null);
@@ -350,6 +351,11 @@ function App() {
     [sequence, tracks, track],
   );
   const order = scoped ? sequence : tracks;
+  const seed = useMemo(() => Math.random(), [id, random]);
+  const next = useMemo(
+    () => successor(order, id, repeat, random, seed),
+    [order, id, repeat, random, seed],
+  );
   const scopeTitle = activeList?.title || scope?.title;
   const closeSheet = () => openSheet(null);
   const launch = useCurrentCallback((song, group) => {
@@ -384,16 +390,16 @@ function App() {
   });
   const offset = offsets[track.id] ?? track.offsetMs ?? 0;
   function changeOffset(ms, key = track.id) {
-    storeOffsets({ ...offsets, [key]: ms });
+    setOffsets((old) => ({ ...old, [key]: ms }));
   }
-  function storeOffsets(next) {
-    setOffsets(next);
+  useEffect(() => {
+    if (!restored || sessionStorage.getItem("melo.restoring")) return;
     try {
-      localStorage.setItem("melo.offsets", JSON.stringify(next));
+      localStorage.setItem("melo.offsets", JSON.stringify(offsets));
     } catch {
       notify(tr("Смещение действует до перезагрузки"));
     }
-  }
+  }, [restored, offsets]);
 
   const settings = usePreferences(
     restored,
@@ -436,31 +442,11 @@ function App() {
       return () => clearTimeout(timer);
     }
   }, [msg]);
-  useEffect(() => {
-    audio.current.volume = volume;
-  }, [volume]);
   const start = React.useCallback(() => {
     audio.current.play().catch((e) => {
       if (e.name !== "AbortError") notify(tr("Не удалось воспроизвести файл"));
     });
   }, []);
-  React.useLayoutEffect(() => {
-    const a = audio.current;
-    play(false);
-    tick(track.file ? 0 : 18);
-    length(track.duration);
-    if (!track.file) return;
-    const url = mediaUrl(track.file);
-    a.src = url;
-    if (auto.current) start();
-    auto.current = false;
-    return () => {
-      a.pause();
-      a.removeAttribute("src");
-      a.load();
-      releaseUrl(url);
-    };
-  }, [track.id]);
   useEffect(() => {
     if (track.file || !playing) return;
     const timer = setInterval(() => tick((v) => Math.min(64, v + 0.1)), 100);
@@ -527,6 +513,10 @@ function App() {
     }
     const n = order.length,
       i = order.indexOf(track);
+    if ((ended || dir > 0) && next) {
+      choose(next);
+      return;
+    }
     if (ended && repeat === 2) {
       seek(0);
       start();
@@ -756,6 +746,11 @@ function App() {
     if (importing.current) return notify(tr("Дождитесь завершения импорта"));
     try {
       const rest = await store.remove(t.id);
+      setOffsets((previous) => {
+        const next = { ...previous };
+        delete next[t.id];
+        return next;
+      });
       setLists((old) =>
         old.map((l) => ({ ...l, ids: l.ids.filter((id) => id !== t.id) })),
       );
@@ -797,66 +792,28 @@ function App() {
   async function nativePick(source) {
     if (importing.current || !restored || collection || backups.busy) return;
     importing.current = true;
-    const existing = new Map(tracks.map((t) => [t.id, t]));
-    const startOrder = Date.now();
-    let first,
-      count = 0;
-    const writes = [];
     try {
-      setProgress(
-        source === "refresh" ? tr("Обновляем папки…") : tr("Выберите музыку…"),
+      const { first, summary, count } = await scanLibrary(
+        source,
+        tracks,
+        store,
+        setProgress,
+        importNative,
       );
-      const summary = await importNative(source, (batch, done, total) => {
-        setProgress(tr("Чтение треков · ") + done + " / " + total);
-        const added = batch.map((item) => {
-          const old = existing.get(item.id);
-          if (old)
-            return {
-              ...old,
-              file: item.file,
-              duration: item.duration || old.duration,
-              ...(!old.edited
-                ? {
-                    title: item.title,
-                    artist: item.artist,
-                    album: item.album,
-                    cover: item.cover,
-                    lrc: item.lrc || old.lrc,
-                  }
-                : {}),
-            };
-          return { ...item, order: startOrder + count++ };
-        });
-        if (!added.length) return;
-
-        writes.push(
-          store
-            .commit((current) => mergeBatch(current, added, existing))
-            .then((saved) => {
-              if (!first && saved.length) {
-                first = saved[0];
-                if (source !== "refresh" || !tracks.length) {
-                  setScope(null);
-                  choose(first);
-                  filter(false);
-                  search("");
-                  collapse(false);
-                  tab(false);
-                }
-              }
-            })
-            .catch(() => false),
-        );
-      });
       setFolders(summary.folders);
-      if ((await Promise.all(writes)).includes(false))
-        throw Error("IndexedDB write failed");
+      if (first && (source !== "refresh" || !tracks.length)) {
+        setScope(null);
+        choose(first);
+        filter(false);
+        search("");
+        collapse(false);
+        tab(false);
+      }
       if (summary.skipped)
         notify(tr("Недоступных файлов или папок · ") + summary.skipped);
       else if (first || source === "refresh")
         notify(tr("Добавлено треков · ") + count);
     } catch (error) {
-      await Promise.all(writes);
       console.error(error);
       notify(tr("Не удалось импортировать музыку"));
     } finally {
@@ -895,8 +852,8 @@ function App() {
             : "shell browsing"
       }
       data-mode={mode}
-      data-scheme={design.mode === "light" ? "light" : "dark"}
-      data-fixed={design.theme !== "cover"}
+      data-scheme={activeDesign.mode === "light" ? "light" : "dark"}
+      data-fixed={activeDesign.theme !== "cover"}
       data-align={design.align}
       data-playing={playing}
       style={playerStyle}
@@ -918,26 +875,23 @@ function App() {
       }}
     >
       <Backdrop cover={cover} />
-      <audio
-        crossOrigin="anonymous"
-        ref={audio}
-        preload={desktop ? "metadata" : "auto"}
-        onTimeUpdate={(e) => {
-          if (track.file) tick(e.currentTarget.currentTime);
+      <AudioDecks
+        {...{
+          audio,
+          pair,
+          track,
+          next,
+          volume,
+          auto,
+          start,
+          play,
+          tick,
+          length,
+          activate,
+          notify,
         }}
-        onLoadedMetadata={(e) => {
-          if (Number.isFinite(e.target.duration)) length(e.target.duration);
-        }}
-        onPlay={() => {
-          activate();
-          play(true);
-        }}
-        onPause={() => play(false)}
-        onEnded={() => step(1, true)}
-        onError={(e) => {
-          if (e.target.hasAttribute("src"))
-            notify(tr("Формат аудио не поддерживается"));
-        }}
+        fade={design.fade || 0}
+        ended={() => step(1, true)}
       />
       <input
         hidden
@@ -1042,6 +996,7 @@ function App() {
             renderRow,
             design,
             setDesign,
+            saveVisual: (item, visual) => patch(item, { visual }),
             eq,
             setEq,
             backups,
@@ -1070,7 +1025,6 @@ function App() {
               step,
               volume,
               level,
-              applyCover,
             }}
             favorite={() => patch(track, { favorite: !track.favorite })}
             expand={() => go("player")}
@@ -1096,11 +1050,9 @@ function App() {
                   key={cover}
                   crossOrigin="anonymous"
                   src={cover}
-                  onLoad={applyCover}
                   onError={(e) => {
                     if (e.currentTarget.getAttribute("src") !== "/sunset.png")
                       e.currentTarget.src = "/sunset.png";
-                    setTheme({});
                   }}
                   alt={tr("Обложка трека")}
                 />
@@ -1545,7 +1497,7 @@ function App() {
               for (const item of items) {
                 delete nextOffsets[item.id];
               }
-              storeOffsets(nextOffsets);
+              setOffsets(nextOffsets);
 
               setScope(null);
               openCollection(null);
@@ -1585,5 +1537,13 @@ function App() {
     </div>
   );
 }
-changeLanguage(language());
-createRoot(document.getElementById("root")).render(<App />);
+recover()
+  .then(() => {
+    changeLanguage(localStorage.getItem("melo.language") || language());
+    createRoot(document.getElementById("root")).render(<App />);
+  })
+  .catch(() => {
+    document.getElementById("root").textContent = tr(
+      "Не удалось открыть медиатеку. Перезапустите Melo.",
+    );
+  });

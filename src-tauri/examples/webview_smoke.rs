@@ -42,7 +42,8 @@ fn main() {
             wav.extend(b"data");
             wav.extend(320000u32.to_le_bytes());
             wav.resize(320044, 0);
-            std::fs::write(root.join("Melo - Проверка.wav"), wav)?;
+            std::fs::write(root.join("Melo - Проверка.wav"), &wav)?;
+            std::fs::write(root.join("Melo - Якорь.wav"), wav)?;
             std::fs::write(
                 root.join("Melo - Проверка.lrc"),
                 "[00:00]First\n[00:01]Second",

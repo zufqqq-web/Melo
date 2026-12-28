@@ -411,12 +411,19 @@ pub fn load_preferences(app: AppHandle) -> Result<Option<Preferences>> {
 }
 
 #[tauri::command]
-pub fn save_preferences(app: AppHandle, settings: Preferences) -> Result<()> {
+pub fn save_preferences(
+    app: AppHandle,
+    settings: Preferences,
+    flush: Option<bool>,
+) -> Result<()> {
     if !(0.0..=1.0).contains(&settings.volume) || settings.repeat > 2 {
         return Err("Invalid playback preferences".into());
     }
     let store = app.store("preferences.json").map_err(err)?;
     store.set("player", serde_json::to_value(settings).map_err(err)?);
+    if flush == Some(true) {
+        store.save().map_err(err)?;
+    }
     Ok(())
 }
 
