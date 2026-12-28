@@ -6,13 +6,19 @@
   --muted: #ffffff12;
   color-scheme: dark;
 }
-.shell {
+.theme-preview[data-scheme="dark"] {
+  --accent: #ffb190;
+}
+.shell,
+.theme-preview[data-scheme="dark"] {
   --on-accent: #492415;
   --highlight: #ffc2a6;
   --surface: #141216;
   --panel: #3b302f;
   --ink: #fff6ef;
   --secondary: #decac3;
+}
+.shell {
   color: var(--ink);
   transition:
     color 0.85s,

@@ -210,14 +210,34 @@
     a.pause();
     await click('[data-scheme-choice="dark"]');
     result.themes = !!(await find(() => el('.shell[data-scheme="dark"]')));
-    await click(".track-themes .swatches button:nth-child(4)");
+    await dock("library");
+    const openTheme = async () => {
+      await click('.row.selected [aria-label="Редактировать трек"]');
+      await click('.studio [data-tab="theme"]');
+      await find(() => el(".theme-preview"));
+    };
+    await openTheme();
+    await click(".studio .swatches button:nth-child(4)");
+    await click(".studio-theme button:nth-child(2)");
+    await click('.studio [aria-label="Закрыть"]');
+    await find(() => !el(".studio"));
+    if (!el('.shell[data-scheme="dark"]'))
+      throw Error("Theme leaked on cancel");
+    await openTheme();
+    await click(".studio .swatches button:nth-child(4)");
+    await click(".studio-theme button:nth-child(2)");
+    await click(".studio-save");
     await find(
-      () => el(".shell").style.getPropertyValue("--accent") === "#abcaff",
+      () =>
+        el('.shell[data-scheme="light"]')?.style.getPropertyValue(
+          "--accent",
+        ) === "#0e315c",
     );
-    await click(".track-themes .chips button:nth-child(2)");
-    await find(() => el('.shell[data-scheme="light"]'));
-    await click(".track-themes .chips button:last-child");
+    await openTheme();
+    await click(".studio-theme button:last-child");
+    await click(".studio-save");
     await find(() => el('.shell[data-scheme="dark"]'));
+    await dock("settings");
     result.trackTheme = true;
     await button("Мята");
     await button("Справа");

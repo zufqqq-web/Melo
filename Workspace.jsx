@@ -1,4 +1,3 @@
-import { TrackThemes } from "./TrackThemes";
 import { tr, languages } from "./i18n.js";
 import React, { useMemo } from "react";
 import {
@@ -155,9 +154,6 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
   );
 }
 function Preferences({
-  tracks,
-  track,
-  saveVisual,
   locale,
   switchLanguage,
   design,
@@ -234,7 +230,6 @@ function Preferences({
           )}
         </small>
       </section>
-      <TrackThemes {...{ tracks, track, saveVisual, design }} />
       <Backups state={backups} />
       <section>
         <h3>{tr("Приложение")}</h3>

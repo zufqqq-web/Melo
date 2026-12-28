@@ -996,7 +996,6 @@ function App() {
             renderRow,
             design,
             setDesign,
-            saveVisual: (item, visual) => patch(item, { visual }),
             eq,
             setEq,
             backups,
@@ -1460,6 +1459,7 @@ function App() {
         {editing && (
           <Studio
             key={editing.id}
+            design={design}
             track={editing}
             tracks={tracks}
             initialOffset={offsets[editing.id] ?? editing.offsetMs ?? 0}
@@ -1468,9 +1468,12 @@ function App() {
             }
             close={() => editTrack(null)}
             save={async (changes) => {
-              const next = { ...editing, ...changes, edited: true };
+              const metadata = Object.hasOwn(changes, "offsetMs");
               try {
-                await store.edit(next.id, { ...changes, edited: true });
+                await store.edit(
+                  editing.id,
+                  metadata ? { ...changes, edited: true } : changes,
+                );
               } catch {
                 throw Error(
                   tr(
@@ -1479,7 +1482,7 @@ function App() {
                 );
               }
 
-              changeOffset(changes.offsetMs, next.id);
+              if (metadata) changeOffset(changes.offsetMs, editing.id);
               editTrack(null);
               notify(tr("Трек сохранён"));
             }}

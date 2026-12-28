@@ -664,6 +664,7 @@ export function Swatches({ theme, choose }) {
       {Object.entries(colors).map(([key, [label, c]]) => (
         <button
           key={key}
+          type="button"
           aria-pressed={key === theme}
           onClick={() => choose(key)}
         >

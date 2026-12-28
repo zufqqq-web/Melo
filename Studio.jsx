@@ -1,3 +1,4 @@
+import { TrackTheme } from "./TrackThemes";
 import { tr } from "./i18n.js";
 import { mediaUrl, releaseUrl, isDiskFile } from "./desktop";
 import React, { useEffect, useRef, useState } from "react";
@@ -103,6 +104,7 @@ function CoverLibrary({ tracks, track, choose, close }) {
 }
 
 export default function Studio({
+  design,
   track,
   tracks,
   initialOffset,
@@ -114,7 +116,7 @@ export default function Studio({
     image = useRef(),
     lrc = useRef(),
     editor = useRef();
-  const [draft, setDraft] = useState(() => ({
+  const [initial] = useState(() => ({
     title: track.title,
     artist: track.artist || "",
     album: track.album || "",
@@ -123,6 +125,8 @@ export default function Studio({
     readingMode: track.readingMode || "auto",
     offsetMs: initialOffset,
   }));
+  const [draft, setDraft] = useState(initial);
+  const [visual, setVisual] = useState(track.visual ?? null);
   const [original] = useState(() => editableLyrics(track));
   const [text, write] = useState(original);
   const [tab, show] = useState("info");
@@ -213,8 +217,15 @@ export default function Studio({
     try {
       wait(true);
       const changes = text === original ? {} : editedLyrics(text);
+      // A theme alone must not lock metadata against future folder scans.
+      if (text === original && draft === initial) {
+        if (visual !== (track.visual ?? null)) await save({ visual });
+        else close();
+        return;
+      }
       await save({
         ...draft,
+        visual,
         title: draft.title.trim(),
         artist: draft.artist.trim(),
         album: draft.album.trim(),
@@ -256,10 +267,12 @@ export default function Studio({
           {Object.entries({
             info: tr("Данные"),
             lyrics: tr("Текст и синхронизация"),
+            theme: tr("Тема"),
           }).map(([key, label]) => (
             <button
               type="button"
               key={key}
+              data-tab={key}
               className={tab === key ? "on" : ""}
               aria-pressed={tab === key}
               onClick={() => show(key)}
@@ -347,6 +360,15 @@ export default function Studio({
                 )}
               </p>
             </>
+          ) : tab === "theme" ? (
+            <TrackTheme
+              design={design}
+              visual={visual}
+              setVisual={setVisual}
+              title={draft.title}
+              artist={draft.artist}
+              cover={url || "/sunset.png"}
+            />
           ) : (
             <>
               <div className="flex flex-wrap gap-2">
