@@ -1,89 +1,96 @@
 <h1 align="center"><img src="public/melo.svg" width="32" alt=""> Melo</h1>
 
 <p align="center">
-  <a href="https://github.com/zufqqq-web/Melo/releases/latest"><img src="https://img.shields.io/badge/Скачать-Windows%20x64-FFB190?style=for-the-badge&amp;logo=github&amp;logoColor=FFB190&amp;labelColor=211B19" alt="Скачать Melo для Windows x64"></a>
+  <a href="https://github.com/zufqqq-web/Melo/releases/latest"><img src="https://img.shields.io/badge/Download-Windows%20x64-FFB190?style=for-the-badge&amp;logo=github&amp;logoColor=FFB190&amp;labelColor=211B19" alt="Download Melo for Windows x64"></a>
   <img src="https://img.shields.io/badge/React-19-61DAFB?style=for-the-badge&amp;logo=react&amp;logoColor=61DAFB&amp;labelColor=211B19" alt="React 19">
   <img src="https://img.shields.io/badge/Tauri-2-FFC131?style=for-the-badge&amp;logo=tauri&amp;logoColor=FFC131&amp;labelColor=211B19" alt="Tauri 2">
   <img src="https://img.shields.io/badge/Vite-8-BBA6FF?style=for-the-badge&amp;logo=vite&amp;logoColor=BBA6FF&amp;labelColor=211B19" alt="Vite 8">
 </p>
 
 <p align="center">
-  <a href="screenshot/b7a818f49ca6db030cea89953cb61ed929899622467cb91054ec65b4d0705f74.png"><img src="screenshot/b7a818f49ca6db030cea89953cb61ed929899622467cb91054ec65b4d0705f74.png" width="100%" alt="Плеер Melo с обложкой MAZE OF LIFE и синхронной подсветкой текста песни"></a>
+  <a href="screenshot/b7a818f49ca6db030cea89953cb61ed929899622467cb91054ec65b4d0705f74.png"><img src="screenshot/b7a818f49ca6db030cea89953cb61ed929899622467cb91054ec65b4d0705f74.png" width="100%" alt="Melo player with synchronized lyrics and cover artwork"></a>
 </p>
 
-**Музыкальный плеер для Windows x64 с синхронными текстами и редактором LRC.**
+**Your music. Your lyrics. Your look.**
 
-Слушайте свою музыку офлайн, оформляйте каждый трек и следите за текстом по словам.<br>
-Русский · English · O‘zbekcha · Қазақша
+Melo is a local music player for Windows (x64) with synchronized lyrics, a built-in LRC editor and personalized track themes. Enjoy your own music library offline and follow lyrics in time with the song.
 
-<h2 align="center">Новое в Melo 1.5.0</h2>
+[Download Melo for Windows](https://github.com/zufqqq-web/Melo/releases/latest) · [Русская версия](README.ru.md) · [Report an issue](https://github.com/zufqqq-web/Melo/issues)
 
-<h3 align="center">Темы треков</h3>
+Interface languages: English · Русский · O‘zbekcha · Қазақша
 
-В **Медиатеке** нажмите на карандаш рядом с нужным треком и откройте вкладку **Тема**. Задайте светлый или тёмный режим, выберите одну из пяти палитр или включите подбор цветов по обложке. Нажмите **Сохранить**. Melo будет применять тему при каждом воспроизведении трека.
+## Features
 
-<h3 align="center">Плавные переходы</h3>
+- **Synchronized lyrics** — load local LRC files or search [LRCLIB](https://lrclib.net/). Line-level and word-level highlighting is supported when the corresponding timing information is available.
+- **Lyrics customization** — adjust line size, alignment and timing offset. Pronunciation hints in Latin script are available for Japanese, Korean and Chinese songs.
+- **Track Studio** — manage cover art, metadata and lyric timestamps without modifying the original audio files.
+- **Personalized appearance** — light and dark modes, color palettes derived from cover art and individual track themes.
+- **Playback** — crossfade, queue management, a seven-band equalizer with presets and an always-on-top Windows mini-player.
+- **Local library** — browse artists and albums, arrange playlists, revisit listening history and view listening statistics.
+- **Collection transfer** — export your music, covers, lyrics and edits to a Melo ZIP archive for import on another computer. The archive does not include all profile settings, history, statistics or playlist organization.
 
-Ползунок под эквалайзером задаёт длительность перехода от 0 до 10 секунд. При нуле Melo заранее загружает следующую песню и включает её без наложения.
+Local playback and local lyrics work offline. An internet connection is required to search LRCLIB and check for updates.
 
-<h3 align="center">Резервные копии</h3>
+## What's new
 
-Melo хранит до трёх последних снимков медиатеки в текущем профиле. В разделе **Настройки → Резервная копия** можно выбрать дату восстановления. Для переноса аудиофайлов на другой компьютер используйте ZIP-архив Melo.
+### Melo 1.5.1
 
-<h2 align="center">Установка и обновление</h2>
+Individual track theme controls are now available directly in the track editor, with a preview and the option to cancel unsaved changes. Previously configured themes are preserved.
 
-[Скачать Melo для Windows x64](https://github.com/zufqqq-web/Melo/releases/latest)
+To change a track's theme, open the library, select the pencil icon next to a track and open the Theme tab.
 
-В разделе **Assets** на странице последнего релиза выберите один файл.
+### Melo 1.5.0
 
-- **Для первой установки** скачайте и запустите `-setup.exe`. Этот вариант подходит и для обновления с версии 1.0.0.
-- **Для обновления Melo 1.1.0 и новее** скачайте `.melo-update` более новой версии. В плеере откройте **Настройки → Обновить из файла** и выберите скачанный пакет.
-- **Начиная с 1.2.0** Melo проверяет GitHub Releases при запуске. Чтобы проверить обновления вручную, откройте **Настройки → Проверить обновления**. Для установки потребуется подтверждение.
+- Apply a saved light or dark theme, one of five palettes or colors derived from a track's cover art.
+- Adjust crossfade from 0 to 10 seconds using the control beneath the equalizer. At zero, Melo preloads the following song and does not overlap playback.
+- The release introduces a selectable history of up to three recent library recovery snapshots in the current profile. Local snapshots are not an independent backup of your music files.
 
-В версиях до 1.3.0 команды обновления находятся в меню **Ещё**. В 1.3.0 доступны оба пути.
+See the [release history](https://github.com/zufqqq-web/Melo/releases) for full notes.
 
-<h2 align="center">Возможности</h2>
+## Install or update
 
-- **Медиатека.** Открывайте альбомы и исполнителей, собирайте плейлисты и меняйте порядок треков. В истории можно найти недавно звучавшую песню, а в статистике — время прослушивания и любимые треки.
-- **Мини-плеер для Windows.** Закрепите компактное окно поверх других приложений. Нажмите Esc, чтобы вернуться к обычному размеру.
-- **Эквалайзер.** Настройте семь полос от 60 Гц до 12 кГц или выберите готовый пресет. «Ровный» сбрасывает усиление.
-- **Синхронные тексты.** Загружайте локальные файлы LRC или ищите тексты в [LRCLIB](https://lrclib.net/). Melo умеет подсвечивать строки и отдельные слова, если в тексте есть соответствующие метки времени.
-- **Оформление текста.** В настройках можно изменить размер и выравнивание строк песни.
-- **Произношение.** Включайте подсказки латиницей для песен на японском, корейском и китайском языках.
-- **Студия треков.** Меняйте обложки и данные трека, расставляйте метки времени и корректируйте синхронизацию. Правки сохраняются в медиатеке, исходные аудиофайлы остаются без изменений.
-- **Перенос коллекции.** Экспортируйте музыку вместе с обложками, текстами и правками в ZIP-архив Melo и импортируйте его на другом компьютере.
+1. Open the [latest release](https://github.com/zufqqq-web/Melo/releases/latest).
+2. Under **Assets**, download the Windows x64 `-setup.exe` file for a first installation or to update from version 1.0.0.
+3. To update an existing Melo installation (1.1.0 or later), download the newer `.melo-update` package and open it through Settings → Update from file.
+4. Melo 1.2.0 and later also checks GitHub Releases on startup. You can check manually in Settings → Check for updates. Installing an update requires confirmation.
 
-<h2 align="center">Как добавить музыку и текст</h2>
+In versions earlier than 1.3.0, update actions are in the More menu. Version 1.3.0 offers both paths.
 
-1. Положите аудиофайл и текст с одинаковым именем рядом, например `Song.mp3` и `Song.lrc`.
-2. Нажмите **Папка** и выберите каталог с музыкой. Melo найдёт сопутствующие файлы и во вложенных папках.
-3. Запустите трек, нажмите на обложку в нижней панели и откройте **Текст**. Если слова появляются раньше или позже, выберите **Ещё → Смещение текста**.
+## Add your music and lyrics
 
-Музыка и локальные тексты доступны офлайн. Для поиска в LRCLIB нужен интернет.
+1. Save matching audio and lyric files together, for example `Song.mp3` and `Song.lrc`.
+2. Use the folder import option and select your music directory. Melo also searches its subfolders for matching files.
+3. Play a track, open the cover in the bottom player and select Lyrics.
+4. If the lyrics are ahead of or behind the audio, adjust the lyrics timing offset.
 
-<h2 align="center">Запуск из исходников</h2>
+## Development
 
-Melo использует React, Vite и Tauri 2. Для сборки под Windows понадобятся Node.js 22.12+ или 24 LTS, npm, Rust stable 1.94+ с MSVC, Visual Studio Build Tools с поддержкой C++, Windows SDK и WebView2. [Подробнее о настройке окружения](DESKTOP.md).
+Melo uses React, Vite and Tauri 2. For a Windows build, the project documentation lists Node.js 22.12+ or 24 LTS, npm, Rust stable 1.94+ with MSVC, Visual Studio Build Tools (C++), the Windows SDK and WebView2.
 
-Выполните команды из корневой папки проекта.
+From the repository root:
 
-```powershell
+```sh
 npm ci
 npm run tauri:dev
 ```
 
-| Команда | Назначение |
+| Command | Purpose |
 | --- | --- |
-| `npm run dev` | Запустить веб-версию в браузере |
-| `npm run tauri:build` | Собрать приложение и установщик Windows |
-| `npm test` | Запустить тесты JavaScript |
-| `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Запустить тесты Rust |
+| `npm run dev` | Run the browser version |
+| `npm run tauri:build` | Build the Windows application and installer |
+| `npm test` | Run JavaScript tests |
+| `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Run Rust library tests |
 
-Установщик появится в `src-tauri/target/release/bundle/nsis/`. Для запуска установленного Melo Node.js и Rust не нужны.
+The installer is generated under `src-tauri/target/release/bundle/nsis/`. Node.js and Rust are not required to use the installed application.
 
-Веб-версия и приложение для Windows хранят медиатеки отдельно. Для переноса между ними используйте экспорт и импорт ZIP.
+The web version and native Windows app use separate library storage. Use collection export and import to transfer supported data between them.
 
-<h2 align="center">Документация</h2>
+## Documentation
 
-- [Сборка для Windows, хранение медиатеки и установка обновлений](DESKTOP.md)
-- [Подготовка и публикация подписанных обновлений](OTA.md)
+- [Desktop setup, library storage and updates](DESKTOP.md)
+- [Preparing and publishing signed updates](OTA.md)
+
+## Feedback
+
+Melo is actively being developed. If something is not working as expected, [open an issue](https://github.com/zufqqq-web/Melo/issues) with your Melo version, Windows version and steps to reproduce. Avoid including personal file paths or your private music library in public reports.
+
