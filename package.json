@@ -1,6 +1,6 @@
 {
   "name": "md3",
-  "version": "1.5.0",
+  "version": "1.5.2",
   "description": "",
   "scripts": {
     "test": "node --test i18n.test.js libraryState.test.js music.test.js listening.test.js playback.test.js scripts/update.test.mjs",

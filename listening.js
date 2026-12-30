@@ -27,6 +27,16 @@ export function equalizer(media) {
     context.createMediaElementSource(element).connect(trim);
   return {
     resume: () => context.resume(),
+    spectrum() {
+      const analyser = context.createAnalyser();
+      analyser.fftSize = 4096;
+      analyser.smoothingTimeConstant = 0.72;
+      analyser.minDecibels = -88;
+      analyser.maxDecibels = -22;
+      const output = filters.at(-1);
+      output.connect(analyser);
+      return { analyser, disconnect: () => output.disconnect(analyser) };
+    },
     set(values) {
       // Leave headroom for boosted bands. Smooth changes to avoid clicks.
       const now = context.currentTime;

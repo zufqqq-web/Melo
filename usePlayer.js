@@ -1,3 +1,4 @@
+import { readLocal } from "./preferences";
 import { tr } from "./i18n.js";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -6,14 +7,10 @@ import { emptyLog, recordListen, equalizer, flat } from "./listening";
 
 export function useStored(name, initial, notify) {
   const key = "melo." + name;
-  const [value, set] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(key)) ?? initial;
-    } catch {
-      return initial;
-    }
-  });
+  const [stored] = useState(() => readLocal(key, initial));
+  const [value, set] = useState(stored.value);
   useEffect(() => {
+    if (!stored.writable || sessionStorage.getItem("melo.restoring")) return;
     try {
       localStorage.setItem(key, JSON.stringify(value));
     } catch {
@@ -85,12 +82,12 @@ export function useListening(audio, track, notify) {
   }, [track.id]);
   return log;
 }
-export function useEqualizer(audio, notify) {
+export function useEqualizer(audio, notify, visualize) {
   const [values, store] = useStored("eq", flat, notify);
   const graph = useRef(null);
   function apply(next) {
     try {
-      if (!graph.current && next.some(Boolean))
+      if (!graph.current && (visualize || next.some(Boolean)))
         graph.current = equalizer(audio.current);
       if (!graph.current) return true;
       graph.current.set(next);
@@ -109,6 +106,7 @@ export function useEqualizer(audio, notify) {
       if (apply(next)) store(next);
     },
     () => apply(values),
+    graph,
   ];
 }
 

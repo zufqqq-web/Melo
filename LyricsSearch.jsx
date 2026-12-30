@@ -10,7 +10,7 @@ import {
   ChevronRight,
   LoaderCircle,
 } from "lucide-react";
-import { lyricId, searchLyrics, searchLyricsById } from "./music";
+import { lyricId, searchLyrics, searchLyricsById } from "./lyricsApi";
 import "./search.css";
 
 const types = {

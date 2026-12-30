@@ -121,3 +121,55 @@ test("native batches stay invisible until Rust confirms saved file grants", asyn
   assert.equal(count, 2);
   assert.equal(disk.size, 2);
 });
+
+import { readLocal, readPreferences } from "./preferences.js";
+test("explicit LRC replaces studio lyrics but not concurrent edits or metadata", () => {
+  const old = {
+    id: "a",
+    edited: true,
+    title: "Studio",
+    lrc: "old",
+    selectedLyrics: { plain: "text" },
+  };
+  const original = new Map([["a", old]]);
+  const incoming = [
+    { ...old, title: "Tags", lrc: "new", selectedLyrics: null },
+  ];
+  const explicit = new Set(["a"]);
+  assert.deepEqual(mergeBatch([old], incoming, original), [old]);
+  assert.deepEqual(mergeBatch([old], incoming, original, explicit), [
+    { ...old, lrc: "new", selectedLyrics: null },
+  ]);
+  const edited = { ...old, lrc: "latest" };
+  assert.deepEqual(mergeBatch([edited], incoming, original, explicit), [
+    edited,
+  ]);
+});
+test("a failed preference read blocks autosave, an empty profile permits it", async () => {
+  let warnings = 0;
+  const warn = () => warnings++;
+  assert.deepEqual(
+    await readPreferences(async () => {
+      throw Error("read");
+    }, warn),
+    { settings: null, writable: false },
+  );
+  assert.deepEqual(await readPreferences(async () => null, warn), {
+    settings: null,
+    writable: true,
+  });
+  assert.equal(warnings, 1);
+});
+test("invalid local settings are protected from fallback writes", (t) => {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  t.after(() => {
+    if (previous) Object.defineProperty(globalThis, "localStorage", previous);
+    else delete globalThis.localStorage;
+  });
+  Object.defineProperty(globalThis, "localStorage", {
+    configurable: true,
+    value: { getItem: (key) => (key === "broken" ? "{" : null) },
+  });
+  assert.deepEqual(readLocal("broken", {}), { value: {}, writable: false });
+  assert.equal(readLocal("missing", {}).writable, true);
+});

@@ -1,7 +1,8 @@
 import { tr } from "./i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useReadings } from "./readings";
-import { lyricIndex, lookup, parseRecord } from "./music";
+import { lyricIndex } from "./music";
+import { lookup, parseRecord } from "./lyricsApi";
 import { ArrowUp, ArrowDown, Search } from "lucide-react";
 const poem = [
   "Город медленно гаснет",

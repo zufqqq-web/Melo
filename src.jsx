@@ -1,3 +1,5 @@
+import { readLocal } from "./preferences";
+import Spectrum from "./Spectrum";
 import { scanLibrary } from "./nativeImport";
 import { recover } from "./restore";
 import { tr, language, changeLanguage } from "./i18n.js";
@@ -283,20 +285,17 @@ function App() {
     [menu, show] = useState(false),
     [query, search] = useState("");
 
-  const [preferences] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("melo.preferences")) || {};
-    } catch {
-      return {};
-    }
-  });
+  const [localPrefs] = useState(() => readLocal("melo.preferences", {}));
+  const preferences = localPrefs.value;
+  const [localOffsets] = useState(() => readLocal("melo.offsets", {}));
+  const [writable, setWritable] = useState(false);
   const [restored, markRestored] = useState(false);
   const [folders, setFolders] = useState([]);
   const [volume, level] = useState(preferences.volume ?? 0.72),
     [repeat, loop] = useState(preferences.repeat ?? 0),
     [random, mix] = useState(preferences.random ?? false);
   useEffect(() => {
-    if (!restored) return;
+    if (!writable || sessionStorage.getItem("melo.restoring")) return;
     try {
       localStorage.setItem(
         "melo.preferences",
@@ -308,7 +307,7 @@ function App() {
         }),
       );
     } catch {}
-  }, [restored, volume, repeat, random, track.id]);
+  }, [writable, volume, repeat, random, track.id]);
 
   const [small, collapse] = useState(false),
     [full, expand] = useState(false),
@@ -339,7 +338,9 @@ function App() {
     }),
     [activeDesign, theme],
   );
-  const [eq, setEq, activate] = useEqualizer(pair, notify);
+  const visualize = design.spectrum !== false;
+  const [eq, setEq, activate, graph] = useEqualizer(pair, notify, visualize);
+
   const [mini, toggleMini] = useMini(notify);
   const log = useListening(audio, track, notify);
   const [scope, setScope] = useState(null);
@@ -381,28 +382,22 @@ function App() {
   const manual = React.useCallback(() => setSearchTrack(track.id), [track.id]);
   useEffect(() => setSearchTrack(null), [track.id]);
   const [editingOffset, editOffset] = useState(false);
-  const [offsets, setOffsets] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem("melo.offsets")) || {};
-    } catch {
-      return {};
-    }
-  });
+  const [offsets, setOffsets] = useState(localOffsets.value);
   const offset = offsets[track.id] ?? track.offsetMs ?? 0;
   function changeOffset(ms, key = track.id) {
     setOffsets((old) => ({ ...old, [key]: ms }));
   }
   useEffect(() => {
-    if (!restored || sessionStorage.getItem("melo.restoring")) return;
+    if (!writable || sessionStorage.getItem("melo.restoring")) return;
     try {
       localStorage.setItem("melo.offsets", JSON.stringify(offsets));
     } catch {
       notify(tr("Смещение действует до перезагрузки"));
     }
-  }, [restored, offsets]);
+  }, [writable, offsets]);
 
   const settings = usePreferences(
-    restored,
+    writable,
     tracks,
     volume,
     repeat,
@@ -414,7 +409,8 @@ function App() {
   const auto = useRef(false);
   useEffect(() => {
     loadLibrary(notify)
-      .then(({ settings, saved, roots }) => {
+      .then(({ settings, saved, roots, writable }) => {
+        setWritable(writable && localPrefs.writable && localOffsets.writable);
         if (settings) {
           level(settings.volume);
           loop(settings.repeat);
@@ -593,7 +589,7 @@ function App() {
   const [progress, setProgress] = useState("");
   const importing = useRef(false);
   const backups = useBackups(
-    restored && !progress && !collection,
+    writable && !progress && !collection,
     tracks,
     settings,
     lists,
@@ -680,6 +676,7 @@ function App() {
     const existing = new Map(tracks.map((t) => [t.id, t]));
     const seen = new Set();
     const added = [];
+    const explicitLyrics = new Set();
     let skipped = 0;
     if (fromFolder)
       songs.sort((a, b) =>
@@ -705,9 +702,10 @@ function App() {
             : null);
         if (sidecar && !(fromFolder && t.edited)) {
           const raw = await sidecar.text().catch(() => "");
-          if (parseLrc(raw).length)
+          if (parseLrc(raw).length) {
             t = { ...t, lrc: raw, selectedLyrics: null };
-          else skipped++;
+            if (!fromFolder) explicitLyrics.add(id);
+          } else skipped++;
           sidecars.delete(base(sidecar));
         }
         added.push(t);
@@ -730,7 +728,7 @@ function App() {
     else if (fromFolder) notify(tr("Треков в папке · ") + added.length);
     if (added.length) {
       const saved = await store.commit((current) =>
-        mergeBatch(current, added, existing),
+        mergeBatch(current, added, existing, explicitLyrics),
       );
       if (!saved.length) return;
       setScope(null);
@@ -875,6 +873,9 @@ function App() {
       }}
     >
       <Backdrop cover={cover} />
+      {visualize && !mini && page === "player" && playing && track.file && (
+        <Spectrum graph={graph} activate={activate} />
+      )}
       <AudioDecks
         {...{
           audio,

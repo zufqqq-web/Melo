@@ -37,6 +37,7 @@ test("equalizer routes the media through each band and restores unity gain", () 
     globalThis.AudioContext = class {
       destination = output;
       currentTime = 0;
+      createAnalyser = () => ({});
       createGain = audioNode;
       createBiquadFilter = audioNode;
       createMediaElementSource(media) {
@@ -56,6 +57,14 @@ test("equalizer routes the media through each band and restores unity gain", () 
       filters.map((f) => f.frequency.value),
       bands,
     );
+    const routes = new Set([output]);
+    const last = filters.at(-1);
+    last.connect = (node) => routes.add(node);
+    last.disconnect = (node) => routes.delete(node);
+    const branch = graph.spectrum();
+    assert.deepEqual([...routes], [output, branch.analyser]);
+    branch.disconnect();
+    assert.deepEqual([...routes], [output]);
     graph.set(presets.Бас);
     assert.deepEqual(
       filters.map((f) => f.gain.value),
@@ -107,4 +116,14 @@ test("all equalizer presets use valid gains and include neutral reset", () => {
     assert.ok(gains.every((x) => x >= -12 && x <= 12));
   }
   assert.ok(presets["Ровный"].every((x) => x === 0));
+});
+
+import { spectrumBins } from "./spectrumBins.js";
+test("spectrum uses distinct bands below Nyquist at common sample rates", () => {
+  for (const rate of [8000, 44100, 48000, 96000, 192000]) {
+    const bins = spectrumBins(rate, 4096, 144);
+    assert.equal(bins.length, 145);
+    assert.ok(bins[0] > 0 && bins.at(-1) <= 2048);
+    assert.ok(bins.slice(1).every((v, i) => v > bins[i]));
+  }
 });

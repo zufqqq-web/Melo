@@ -137,6 +137,11 @@
     await find(
       () => a.currentTime > 1.2 && el(".current")?.innerText === "Second",
     );
+    const spectrum = await find(() => el("canvas.spectrum"));
+    if (getComputedStyle(spectrum).pointerEvents !== "none" ||
+        getComputedStyle(spectrum).position !== "fixed" || !spectrum.width)
+      throw Error("Spectrum must stay behind the player");
+    result.spectrum = true;
     result.playing = a.currentTime > 1.2;
     result.lyrics = el(".current")?.innerText;
     el(".tabs button:last-child").click();
@@ -183,6 +188,10 @@
       ).click();
     await click("[data-back]");
     await dock("settings");
+    await click(".spectrum-toggle");
+    await find(() => JSON.parse(localStorage.getItem("melo.design")).spectrum === false);
+    await click(".spectrum-toggle");
+    await find(() => JSON.parse(localStorage.getItem("melo.design")).spectrum === true);
     const changeLocale = async (code, title) => {
       const select = await find(() => el(".interface-settings select"));
       select.value = code;

@@ -207,6 +207,18 @@ function Preferences({
       <section>
         <h2>{tr("Оформление")}</h2>
         <Design value={design} set={setDesign} />
+        <button
+          type="button"
+          role="switch"
+          className="spectrum-toggle"
+          aria-checked={design.spectrum !== false}
+          onClick={() =>
+            setDesign({ ...design, spectrum: design.spectrum === false })
+          }
+        >
+          {tr("Фоновый спектр")}
+          <span aria-hidden="true" />
+        </button>
       </section>
       <section>
         <h2>{tr("Эквалайзер")}</h2>

@@ -1,21 +1,26 @@
+import {
+  lookup,
+  parseRecord,
+  searchLyrics,
+  searchLyricsById,
+} from "./lyricsApi.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
-  lookup,
   editableLyrics,
   editedLyrics,
   coverLookup,
-  searchLyrics,
-  searchLyricsById,
   trackId,
   parseLrc,
-  parseRecord,
   lyricIndex,
 } from "./music.js";
 test("lyric lookup handles seeks, boundaries and simultaneous lines", () => {
   const lines = [1, 3, 3, 5, 10].map((time) => ({ time }));
   for (const now of [0, 1, 2.9, 3, 5, 11, 4, -1]) {
-    assert.equal(lyricIndex(lines, now), lines.findLastIndex((l) => l.time <= now));
+    assert.equal(
+      lyricIndex(lines, now),
+      lines.findLastIndex((l) => l.time <= now),
+    );
   }
   assert.equal(lyricIndex([], 1), -1);
 });

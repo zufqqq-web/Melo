@@ -1,3 +1,4 @@
+import { readPreferences } from "./preferences";
 import { tr } from "./i18n.js";
 import { useMemo, useState, useEffect } from "react";
 import { del, setMany, values } from "idb-keyval";
@@ -16,11 +17,10 @@ export function useLibrary() {
 }
 export async function loadLibrary(notify) {
   sessionStorage.removeItem("melo.restoring");
-  const [items, settings, roots] = await Promise.all([
+  const [items, { settings, writable }, roots] = await Promise.all([
     values(),
-    loadPreferences().catch(() => {
+    readPreferences(loadPreferences, () => {
       notify(tr("Не удалось прочитать настройки Melo"));
-      return null;
     }),
     restoreSources().catch(() => {
       notify(tr("Не удалось восстановить доступ к папкам"));
@@ -33,7 +33,7 @@ export async function loadLibrary(notify) {
     for (const t of saved)
       if (t.favorite == null) t.favorite = favorites.has(t.id);
   }
-  return { saved, settings, roots };
+  return { saved, settings, roots, writable };
 }
 export function usePreferences(
   restored,

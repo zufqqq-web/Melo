@@ -1,4 +1,4 @@
-export function mergeBatch(current, incoming, original) {
+export function mergeBatch(current, incoming, original, explicitLyrics) {
   const live = new Map(current.map((t) => [t.id, t]));
   return incoming.flatMap((item) => {
     const before = original.get(item.id),
@@ -21,6 +21,16 @@ export function mergeBatch(current, incoming, original) {
           ].includes(key))
       )
         next[key] = now[key];
+    }
+    // An explicitly supplied LRC takes precedence over an older studio edit.
+    // Keep both fields together if the user changed lyrics during import.
+    if (
+      explicitLyrics?.has(item.id) &&
+      now.lrc === before.lrc &&
+      now.selectedLyrics === before.selectedLyrics
+    ) {
+      next.lrc = item.lrc;
+      next.selectedLyrics = null;
     }
     return [next];
   });
