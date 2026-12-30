@@ -2,7 +2,7 @@ import GlassLenses from "./GlassLenses";
 import { useLayoutEffect } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
 
-const spring = { type: "spring", stiffness: 480, damping: 32, mass: 0.75 };
+const spring = { type: "spring", stiffness: 320, damping: 28, mass: 0.86 };
 const quick = { type: "tween", duration: 0.08 };
 export function Selection() {
   const reduced = useReducedMotion();
@@ -16,7 +16,7 @@ export function Selection() {
   );
 }
 
-export default function GlassEffects({ page, menu, mini, queue }) {
+export default function GlassEffects({ page, menu, mini, playing }) {
   const reduced = useReducedMotion();
   useLayoutEffect(() => {
     // Press only the clicked control. No motion wrappers on virtualized rows.
@@ -29,7 +29,7 @@ export default function GlassEffects({ page, menu, mini, queue }) {
       const button = e.target.closest?.("button:enabled");
       if (
         !button ||
-        button.matches(".corner-mode,.lyrics button") ||
+        button.matches(".corner-mode,.lyrics button,.dock button,.art") ||
         !e.isPrimary ||
         e.button !== 0 ||
         button.closest(".virtual-rows,.entry,.row")
@@ -52,40 +52,30 @@ export default function GlassEffects({ page, menu, mini, queue }) {
     };
   }, [reduced]);
   useLayoutEffect(() => {
-    const elements = document.querySelectorAll(
-      page === "player" || mini ? ".player,.side" : ".desk,.now .song-info",
-    );
-    const animations = Array.from(elements, (el) =>
-      animate(
-        el,
-        { opacity: [0, 1], scale: [reduced ? 1 : 0.98, 1] },
-        reduced ? quick : spring,
-      ),
-    );
-    const clear = (el) => {
-      el.style.removeProperty("opacity");
-      el.style.removeProperty("transform");
-    };
-    animations.forEach((a, i) => a.then(() => clear(elements[i])));
-    return () =>
-      animations.forEach((a, i) => {
-        a.stop();
-        clear(elements[i]);
-      });
-  }, [page, mini, reduced]);
-  useLayoutEffect(() => {
     const el = document.querySelector(".shell .menu");
-    if (menu && el)
-      animate(
-        el,
-        { scale: [reduced ? 1 : 0.94, 1], opacity: [0, 1] },
-        reduced ? quick : spring,
-      );
+    if (!menu || !el) return;
+    const entry = animate(
+      el,
+      {
+        y: [reduced ? 0 : -8, 0],
+        scale: [reduced ? 1 : 0.94, 1],
+        opacity: [0, 1],
+      },
+      reduced ? quick : { ...spring, opacity: { duration: 0.17 } },
+    );
+    return () => entry.stop();
   }, [menu, reduced]);
+  // Animate the icon independently of the pressed button and its glass lens.
   useLayoutEffect(() => {
-    const el = document.querySelector(".queue-scroll, .side .lyrics");
-    if (el)
-      animate(el, { opacity: [0, 1] }, { duration: reduced ? 0.06 : 0.18 });
-  }, [queue, reduced]);
+    if (reduced) return;
+    const icon = document.querySelector(".shell .play svg");
+    if (!icon) return;
+    const pulse = animate(
+      icon,
+      { scale: [0.76, 1], rotate: [playing ? -9 : 9, 0] },
+      spring,
+    );
+    return () => pulse.stop();
+  }, [playing, reduced]);
   return <GlassLenses page={page} mini={mini} menu={menu} />;
 }

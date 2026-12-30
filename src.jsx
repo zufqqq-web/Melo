@@ -122,7 +122,8 @@ function App() {
     [tracks, id, locale],
   );
   const about = useRef(null);
-  const cover = useCover(track.cover) || "/sunset.png";
+  const artwork = useCover(track.cover);
+  const cover = artwork || "/sunset.png";
   const [studio, editTrack] = useState(null);
   const editing = useMemo(
     () => studio && trackIndex(tracks).get(studio),
@@ -563,10 +564,14 @@ function App() {
         task.catch(() => notify(tr("Ошибка импорта")));
       }}
     >
-      <Backdrop cover={cover} />
+      <Backdrop
+        cover={cover}
+        glass={glass}
+        pending={!!track.cover && !artwork}
+      />
       {glass && (
         <React.Suspense fallback={null}>
-          <GlassEffects page={page} menu={menu} mini={mini} queue={queue} />
+          <GlassEffects page={page} menu={menu} mini={mini} playing={playing} />
         </React.Suspense>
       )}
       {visualize && !mini && page === "player" && playing && track.file && (

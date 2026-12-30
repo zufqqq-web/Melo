@@ -133,17 +133,34 @@ function Offset({ value, change }) {
   );
 }
 
-function Backdrop({ cover }) {
+function Backdrop({ cover, glass, pending }) {
   const [layers, setLayers] = useState([cover]);
   useEffect(() => {
-    setLayers((old) =>
-      old.at(-1) === cover
-        ? old
-        : [...old.filter((x) => x !== cover).slice(-2), cover],
-    );
-    const timer = setTimeout(() => setLayers([cover]), 1050);
-    return () => clearTimeout(timer);
-  }, [cover]);
+    if (glass && pending) return;
+    let live = true,
+      timer;
+    function reveal(src) {
+      if (!live) return;
+      setLayers((old) =>
+        old.at(-1) === src
+          ? old
+          : [...old.filter((x) => x !== src).slice(glass ? -1 : -2), src],
+      );
+      timer = setTimeout(() => setLayers([src]), 1050);
+    }
+    if (glass) {
+      const next = new Image();
+      next.src = cover;
+      next.decode().then(
+        () => reveal(cover),
+        () => reveal("/sunset.png"),
+      );
+    } else reveal(cover);
+    return () => {
+      live = false;
+      clearTimeout(timer);
+    };
+  }, [cover, glass, pending]);
   return (
     <div className="wash" aria-hidden="true">
       {layers.map((src, i) => (
@@ -151,7 +168,9 @@ function Backdrop({ cover }) {
           key={src}
           src={src}
           alt=""
-          className={i === layers.length - 1 ? "visible-layer" : ""}
+          className={
+            i === layers.length - 1 ? "visible-layer" : glass ? "outgoing" : ""
+          }
         />
       ))}
     </div>

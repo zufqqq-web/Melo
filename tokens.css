@@ -31,10 +31,13 @@
   --radius-player: 34px;
   --radius-tab: 999px;
   --radius-button: 999px;
-  --wash-blur: 0.85px;
-  --wash-opacity: 0.5;
+  --wash-blur: clamp(48px, 10vmin, 144px);
+  --wash-opacity: 0.44;
   --wash-light-opacity: 0.27;
-  --wash-saturation: 1.18;
+  --wash-saturation: 1.28;
+  --glass-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
+  --glass-rise: 440ms;
+  --glass-shift: 560ms;
   --glass-filter: blur(0.65px) saturate(1.32);
   --glass-rim:
     inset 0 1px 1px #ffffff85, inset 0 -1px 1px #ffffff35,

@@ -31,7 +31,6 @@ html[data-theme="glass"] .shell {
   --glass-fill: color-mix(in srgb, var(--glass-base) 32%, transparent);
   --glass-solid: color-mix(in srgb, var(--glass-base) 87%, transparent);
 
-  --sheen: color-mix(in srgb, var(--accent) 60%, white);
   --shade: #090612;
 }
 html[data-theme="glass"] .shell[data-scheme="light"] {
@@ -41,44 +40,41 @@ html[data-theme="glass"] .shell[data-scheme="light"] {
     0 8px 22px #28143416;
   --shade: #fffcfa;
 }
-/* Retain the art's detail behind the instruments, shading the reading area. */
+/* Bleed beyond the viewport so blurred pixels cover the corners as well. */
 html[data-theme="glass"] .shell .wash {
-  inset: -4px;
-  mask-image: linear-gradient(
-    170deg,
-    black 5%,
-    #0007 40%,
-    #0006 60%,
-    black 87%
-  );
+  inset: calc(-2 * var(--wash-blur));
 }
-html[data-theme="glass"] .shell::before {
+html[data-theme="glass"] .wash img {
+  object-fit: cover;
+  object-position: center;
+  transition: none;
+}
+html[data-theme="glass"] .wash img.visible-layer {
+  animation: glass-cover-in 900ms var(--glass-ease) backwards;
+}
+html[data-theme="glass"] .wash img.outgoing {
+  opacity: 1;
+  transition: none;
+}
+@keyframes glass-cover-in {
+  from {
+    opacity: 0;
+    transform: scale(1.035);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+html[data-theme="glass"] .shell .wash::after {
   content: "";
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background:
-    radial-gradient(
-      ellipse 96% 105% at 95% 112%,
-      transparent 54%,
-      #ffffff0a 63%,
-      #ffffff14 65%,
-      transparent 65.2%
-    ),
-    radial-gradient(
-      ellipse 105% 120% at -12% -36%,
-      transparent 53%,
-      color-mix(in srgb, var(--sheen) 15%, transparent) 61%,
-      #ffffff25 61.15%,
-      transparent 61.4%
-    ),
-    linear-gradient(
-      100deg,
-      transparent 30%,
-      color-mix(in srgb, var(--shade) 29%, transparent) 65%,
-      transparent
-    );
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    color-mix(in srgb, var(--shade) 32%, transparent) 76%
+  );
 }
 html[data-theme="glass"] .shell :is(.preferences > section, .shelf) {
   background: var(--glass-solid);
@@ -186,6 +182,7 @@ html[data-theme="glass"]
   box-shadow: var(--glass-rim);
 }
 html[data-theme="glass"] .shell .dock i {
+  transform-origin: left center;
   background: color-mix(in srgb, var(--accent) 19%, transparent);
   box-shadow: inset 0 1px 2px #ffffff40;
 }
@@ -242,9 +239,45 @@ html[data-theme="glass"] .shell .menu {
     --glass-fill: var(--glass-base);
   }
 }
-html[data-theme="glass"] .shell :is(.player, main, .menu, .desk) {
+html[data-theme="glass"] .shell :is(main, .menu, .tabs button.on) {
   animation: none;
 }
+@keyframes glass-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.982);
+  }
+}
+@keyframes glass-switch {
+  from {
+    opacity: 0;
+    transform: translateX(var(--slide-from, 0px));
+  }
+}
+html[data-theme="glass"] .shell :is(.desk, .player, .side) {
+  animation: glass-arrive var(--glass-rise) var(--glass-ease) backwards;
+}
+html[data-theme="glass"] .shell .side {
+  animation-delay: 45ms;
+}
+html[data-theme="glass"] .shell .queue-scroll {
+  --slide-from: 14px;
+}
+html[data-theme="glass"] .shell .lyric-frame {
+  --slide-from: -14px;
+}
+html[data-theme="glass"]
+  .shell
+  :is(.queue-scroll, .lyric-frame, .now .song-info) {
+  animation: glass-switch 320ms var(--glass-ease) backwards;
+}
+html[data-theme="glass"] .shell .lyrics {
+  animation: none;
+}
+html[data-theme="glass"] .shell .art img {
+  animation: glass-arrive 480ms var(--glass-ease) backwards;
+}
+
 html[data-theme="glass"] .shell * {
   transition-property: transform, opacity;
 }
@@ -281,10 +314,21 @@ html[data-theme="glass"] .shell :is(.virtual-rows, .row, .entry) {
 html[data-theme="glass"] .shell .side-tools .tabs button {
   transition: none;
 }
-html[data-theme="glass"] .shell[data-mode="2"] .player {
-  visibility: hidden;
+html[data-theme="glass"] .shell :is(header, .side-tools, .player, .side, main) {
+  transition:
+    opacity 300ms var(--glass-ease),
+    translate var(--glass-shift) var(--glass-ease),
+    scale var(--glass-shift) var(--glass-ease);
 }
-html[data-theme="glass"] .shell :is(.desk, .side, .player, .menu) {
+html[data-theme="glass"] .shell .menu {
+  transition: none;
+}
+html[data-theme="glass"] .shell .lyrics button {
+  transition:
+    transform 360ms var(--glass-ease),
+    translate var(--glass-shift) var(--glass-ease);
+}
+html[data-theme="glass"] .shell .dock :is(i, svg, span) {
   transition: none;
 }
 
