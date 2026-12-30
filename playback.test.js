@@ -1,15 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createDecks, successor } from "./playback.js";
+import { createDecks } from "./playback.js";
 import { restoreProfile, rotate } from "./recovery.js";
 const songs = ["a", "b", "c"].map((id) => ({ id, file: id }));
-test("preloading respects shuffle, repeat and the end of the queue", () => {
-  assert.equal(successor(songs, "a", 0, false), songs[1]);
-  assert.equal(successor(songs, "c", 0, false), null);
-  assert.equal(successor(songs, "c", 1, false), songs[0]);
-  assert.equal(successor(songs, "b", 2, true, 0), null);
-  assert.equal(successor(songs, "a", 0, true, 0.99), songs[2]);
-});
 function fixture() {
   const elements = [0, 1].map(() => ({
     currentTime: 0,

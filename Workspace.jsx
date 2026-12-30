@@ -235,6 +235,16 @@ function Preferences({
           {tr("Фоновый спектр")}
           <span aria-hidden="true" />
         </button>
+        <button
+          type="button"
+          role="switch"
+          className="spectrum-toggle snow-toggle"
+          aria-checked={design.snow === true}
+          onClick={() => setDesign({ ...design, snow: !design.snow })}
+        >
+          {tr("Падающий снег")}
+          <span aria-hidden="true" />
+        </button>
       </section>
       <section>
         <h2>{tr("Эквалайзер")}</h2>

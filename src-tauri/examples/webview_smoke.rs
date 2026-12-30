@@ -13,10 +13,15 @@ fn finish(app: tauri::AppHandle, result: serde_json::Value) {
     app.exit(if result["ok"] == true { 0 } else { 1 });
 }
 
+#[tauri::command]
+fn phase(name: String) {
+    println!("PHASE {name}");
+}
+
 fn main() {
     let mut context = tauri::generate_context!();
     context.config_mut().identifier = "app.melo.smoketest".into();
-    context.config_mut().app.windows[0].visible = false;
+    context.config_mut().app.windows[0].visible = std::env::var_os("MELO_SNOW_TEST").is_some();
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
@@ -29,6 +34,7 @@ fn main() {
             library::forget_audio,
             library::load_preferences,
             library::save_preferences,
+            phase,
             finish
         ])
         .setup(|app| {
@@ -72,7 +78,12 @@ fn main() {
                 if std::env::var_os("MELO_SMOKE_OFFLINE").is_some() {
                     webview.eval("window.meloSmokeOffline = true").unwrap();
                 }
-                webview.eval(include_str!("webview-smoke.js")).unwrap();
+                let script = if std::env::var_os("MELO_SNOW_TEST").is_some() {
+                    include_str!("snow-test.js")
+                } else {
+                    include_str!("webview-smoke.js")
+                };
+                webview.eval(script).unwrap();
             }
         })
         .run(context)

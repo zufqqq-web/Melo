@@ -1,6 +1,9 @@
 import React, { useState, useEffect } from "react";
 import {
   Music2,
+  ListEnd,
+  X,
+  GripVertical,
   ListPlus,
   Pencil,
   Trash2,
@@ -33,12 +36,57 @@ function Icon({
     </button>
   );
 }
-function Row({ item, active, choose, remove, edit, addTo }) {
+function Row({
+  item,
+  active,
+  choose,
+  remove,
+  edit,
+  addTo,
+  queueEdit,
+  playNext,
+}) {
   const cover = useCover(item.cover);
   return (
     <div
+      data-queue-id={queueEdit ? item.id : undefined}
+      onDragOver={(e) => {
+        if (
+          queueEdit &&
+          e.dataTransfer.types.includes("application/x-melo-track")
+        ) {
+          e.preventDefault();
+          e.stopPropagation();
+          e.currentTarget.classList.add("drop-target");
+        }
+      }}
+      onDragLeave={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget))
+          e.currentTarget.classList.remove("drop-target");
+      }}
+      onDrop={(e) => {
+        const id = e.dataTransfer.getData("application/x-melo-track");
+        if (!queueEdit || !id) return;
+        e.preventDefault();
+        e.stopPropagation();
+        e.currentTarget.classList.remove("drop-target");
+        queueEdit("move", id, item.id);
+      }}
       className={"row flex items-center gap-3 " + (active ? "selected" : "")}
     >
+      {queueEdit && (
+        <span
+          className="queue-grip"
+          title={tr("Перетащить")}
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("application/x-melo-track", item.id);
+          }}
+        >
+          <GripVertical size={16} />
+        </span>
+      )}
       <button
         className="flex flex-1 min-w-0 items-center gap-3 text-left"
         onClick={choose}
@@ -61,6 +109,14 @@ function Row({ item, active, choose, remove, edit, addTo }) {
         </span>
       </button>
       <small>{item.duration ? clock(item.duration) : ""}</small>
+      {playNext && !active && (
+        <Icon
+          icon={ListEnd}
+          label={tr("Играть следующим")}
+          size={17}
+          onClick={playNext}
+        />
+      )}
       <Icon
         icon={ListPlus}
         label={tr("Добавить в плейлист")}
@@ -74,9 +130,11 @@ function Row({ item, active, choose, remove, edit, addTo }) {
         size={17}
       />
       <Icon
-        icon={Trash2}
-        label={tr("Удалить из медиатеки")}
-        onClick={remove}
+        icon={queueEdit ? X : Trash2}
+        label={
+          queueEdit ? tr("Удалить из очереди") : tr("Удалить из медиатеки")
+        }
+        onClick={queueEdit ? () => queueEdit("remove", item.id) : remove}
         size={18}
       />
     </div>

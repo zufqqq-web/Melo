@@ -20,6 +20,7 @@ coverage/
 *.p12
 
 # Melo releases and local player data
+/release-1.7.0/
 *.melo-update
 *-setup.exe
 *-setup.exe.sig

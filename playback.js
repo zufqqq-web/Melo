@@ -1,11 +1,3 @@
-export function successor(order, id, repeat, shuffle, seed) {
-  const i = order.findIndex((t) => t.id === id),
-    n = order.length;
-  if (i < 0 || repeat === 2 || n < 2) return null;
-  if (shuffle) return order[(i + 1 + Math.floor(seed * (n - 1))) % n];
-  return order[i + 1] || (repeat === 1 ? order[0] : null);
-}
-
 // Keep both elements alive across track changes, including their Web Audio nodes.
 export function createDecks(elements, url, release) {
   let [main, spare] = elements;

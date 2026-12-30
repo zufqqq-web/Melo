@@ -64,6 +64,7 @@ export function createLibrary(write, erase, publish) {
     });
   }
   return {
+    items: () => current,
     replace,
     commit,
     edit: (id, patch) =>

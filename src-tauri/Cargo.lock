@@ -1781,7 +1781,7 @@ dependencies = [
 
 [[package]]
 name = "melo"
-version = "1.6.2"
+version = "1.7.0"
 dependencies = [
  "dunce",
  "lofty",

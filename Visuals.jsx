@@ -1,0 +1,107 @@
+import React, { useMemo } from "react";
+
+import { Backdrop } from "./PlayerParts";
+import { appearance } from "./Explore";
+import { useStored } from "./usePlayer";
+import { usePalette } from "./usePalette";
+import Spectrum from "./Spectrum";
+const GlassEffects = React.lazy(() => import("./GlassEffects"));
+
+export function useDesign(track, cover, notify) {
+  const theme = usePalette(cover);
+  const [design, setDesign] = useStored(
+    "design",
+    { theme: "cover", scale: 100, align: "" },
+    notify,
+  );
+  const glass = design.style === "glass";
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.theme = glass ? "glass" : "material";
+    document.documentElement.style.background =
+      design.mode === "light" ? "#fffbf8" : "#181413";
+  }, [glass, design.mode]);
+  const activeDesign = useMemo(
+    () => ({ ...design, ...track.visual }),
+    [design, track.visual],
+  );
+  const playerStyle = useMemo(
+    () => ({
+      ...appearance(activeDesign, theme),
+      "--line-align": design.align,
+    }),
+    [activeDesign, theme],
+  );
+  const visualize = design.spectrum !== false;
+  return { design, setDesign, glass, activeDesign, playerStyle, visualize };
+}
+const Snow = React.memo(function Snow() {
+  const layer = React.useRef(null);
+  React.useEffect(() => {
+    const flakes = Array.from(layer.current.children);
+    // Batch the transforms so glass panels only have to resample at most 24 times/s.
+    let frame,
+      last = 0;
+    const interval = 1000 / 24;
+    function draw(now) {
+      frame = requestAnimationFrame(draw);
+      if (now - last < interval) return;
+      last = now - ((now - last) % interval);
+      const t = now / 1000;
+      for (let i = 0; i < flakes.length; i++) {
+        const y = (((t + i * 5.43) / (16 + ((i * 7) % 15))) % 1) * 102;
+        const x = Math.sin(i + t * 0.65) * (10 + (i % 22));
+        flakes[i].style.transform = "translate(" + x + "px," + y + "vh)";
+      }
+    }
+    frame = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
+  return (
+    <div ref={layer} className="snow" aria-hidden="true">
+      {Array.from({ length: 48 }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: ((i * 37.31) % 100) + "%",
+            width: 2 + (i % 4),
+            opacity: 0.22 + ((i * 13) % 32) / 100,
+          }}
+        />
+      ))}
+    </div>
+  );
+});
+export const Visuals = React.memo(function Visuals({
+  cover,
+  glass,
+  track,
+  artwork,
+  page,
+  menu,
+  mini,
+  playing,
+  visualize,
+  graph,
+  activate,
+  design,
+}) {
+  return (
+    <>
+      <Backdrop
+        cover={cover}
+        glass={glass}
+        pending={!!track.cover && !artwork}
+      />
+      {design.snow === true && !mini && <Snow />}
+      {glass && (
+        <React.Suspense fallback={null}>
+          <GlassEffects page={page} menu={menu} mini={mini} playing={playing} />
+        </React.Suspense>
+      )}
+      {visualize && !mini && page === "player" && playing && track.file && (
+        <Spectrum graph={graph} activate={activate} />
+      )}
+    </>
+  );
+});

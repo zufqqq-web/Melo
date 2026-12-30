@@ -1,4 +1,29 @@
 {
+  "Падающий снег": [
+    "Falling snow",
+    "Yog‘ayotgan qor",
+    "Жауған қар"
+  ],
+  "Перетащить": [
+    "Drag to reorder",
+    "Tartibni o‘zgartirish",
+    "Сүйреп жылжыту"
+  ],
+  "Играть следующим": [
+    "Play next",
+    "Keyingi ijro",
+    "Келесі ойнату"
+  ],
+  "Удалить из очереди": [
+    "Remove from queue",
+    "Navbatdan olib tashlash",
+    "Кезектен алып тастау"
+  ],
+  "Очистить очередь": [
+    "Clear queue",
+    "Navbatni tozalash",
+    "Кезекті тазарту"
+  ],
   "Не удалось определить аудиоустройство": [
     "Could not detect audio output",
     "Audio qurilma aniqlanmadi",

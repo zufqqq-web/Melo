@@ -1,9 +1,9 @@
 {
   "name": "md3",
-  "version": "1.6.2",
+  "version": "1.7.0",
   "description": "",
   "scripts": {
-    "test": "node --test lensMap.test.js profiles.test.js i18n.test.js libraryState.test.js music.test.js listening.test.js playback.test.js scripts/update.test.mjs",
+    "test": "node --test lensMap.test.js profiles.test.js i18n.test.js libraryState.test.js music.test.js listening.test.js playback.test.js queueState.test.js scripts/update.test.mjs",
     "update:pack": "node scripts/update.mjs",
     "dev": "vite",
     "build": "vite build",

@@ -14,7 +14,6 @@ export function useImport({
   store,
   setProgress,
   setFolders,
-  setScope,
   choose,
   filter,
   search,
@@ -133,7 +132,6 @@ export function useImport({
         mergeBatch(current, added, existing, explicitLyrics),
       );
       if (!saved.length || !songs.length) return;
-      setScope(null);
       choose(saved[0]);
       filter(false);
       search("");
@@ -155,7 +153,6 @@ export function useImport({
       );
       setFolders(summary.folders);
       if (first && (source !== "refresh" || !tracks.length)) {
-        setScope(null);
         choose(first);
         filter(false);
         search("");

@@ -27,6 +27,10 @@ export function profile(copy) {
   };
   return Object.entries(values)
     .map(([k, v]) => ["melo." + k, JSON.stringify(v)])
+    .concat([
+      ["melo.queue", null],
+      ["melo.position", null],
+    ])
     .concat(language ? [["melo.language", language]] : []);
 }
 

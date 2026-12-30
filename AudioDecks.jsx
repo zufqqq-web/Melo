@@ -11,6 +11,7 @@ export function AudioDecks({
   volume,
   fade,
   auto,
+  resume,
   start,
   play,
   tick,
@@ -53,7 +54,18 @@ export function AudioDecks({
     preload: "auto",
     onTimeUpdate: active((el) => tick(el.currentTime)),
     onLoadedMetadata: active((el) => {
-      if (Number.isFinite(el.duration)) length(el.duration);
+      if (Number.isFinite(el.duration)) {
+        length(el.duration);
+        const saved = resume.current;
+        resume.current = null;
+        if (
+          saved?.id === track.id &&
+          el.paused &&
+          saved.time > 0 &&
+          saved.time < el.duration
+        )
+          el.currentTime = saved.time;
+      }
     }),
     onPlay: active(() => {
       activate();
