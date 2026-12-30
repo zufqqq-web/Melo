@@ -37,7 +37,7 @@
   --muted: #361d120f;
 }
 [data-scheme="light"] .wash {
-  opacity: 0.105;
+  opacity: var(--wash-light-opacity);
 }
 [data-scheme="light"] .shortcuts button:nth-child(2n) span {
   color: #5940a4;

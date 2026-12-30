@@ -1,3 +1,4 @@
+import { trackIndex } from "./libraryState.js";
 import { tr, language } from "./i18n.js";
 export const bands = [60, 150, 400, 1000, 2400, 6000, 12000];
 export const presets = {
@@ -89,7 +90,7 @@ export function toggleTrack(ids, id) {
 }
 export function queueFor(tracks, ids) {
   if (!ids) return tracks;
-  const byId = new Map(tracks.map((t) => [t.id, t]));
+  const byId = trackIndex(tracks);
   const result = ids.map((id) => byId.get(id)).filter(Boolean);
   return result.length ? result : tracks;
 }

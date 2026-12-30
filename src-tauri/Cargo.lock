@@ -1781,7 +1781,7 @@ dependencies = [
 
 [[package]]
 name = "melo"
-version = "1.5.2"
+version = "1.6.0"
 dependencies = [
  "dunce",
  "lofty",
@@ -1796,6 +1796,8 @@ dependencies = [
  "tauri-plugin-store",
  "tauri-plugin-updater",
  "walkdir",
+ "windows",
+ "windows-core",
 ]
 
 [[package]]

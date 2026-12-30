@@ -77,7 +77,8 @@ export function useDock(page) {
     }
     pick.current = (repeat = false) => {
       const next = tabs.find((t) => t.button.hasAttribute("aria-current"));
-      if (reduced.matches) return reset();
+      if (reduced.matches || document.documentElement.dataset.theme === "glass")
+        return reset();
       if (current === next && !repeat) return;
       current = next;
       for (const t of tabs) t.width.target = t === current ? t.full : 0;

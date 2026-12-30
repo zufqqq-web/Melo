@@ -1,6 +1,6 @@
 [package]
 name = "melo"
-version = "1.5.2"
+version = "1.6.0"
 description = "Melo local music player"
 edition = "2024"
 rust-version = "1.94"
@@ -30,6 +30,11 @@ debug = 0
 [target.'cfg(windows)'.dependencies]
 tauri-plugin-updater = "2.14.1"
 sha2 = "0.11"
+windows-core = "0.62.2"
+windows = { version = "0.62.2", features = [
+  "Win32_Media_Audio", "Win32_System_Com_StructuredStorage", "Win32_System_Variant",
+  "Win32_UI_Shell_PropertiesSystem", "Win32_Devices_FunctionDiscovery",
+] }
 
 [dev-dependencies]
 tauri = { version = "2", features = ["test"] }

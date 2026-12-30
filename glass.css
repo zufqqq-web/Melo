@@ -1,0 +1,193 @@
+.device-profiles {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 18px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--muted);
+}
+.device-profiles .spectrum-toggle {
+  margin: 0;
+}
+.device-profiles strong {
+  overflow-wrap: anywhere;
+}
+.device-profiles small {
+  color: var(--secondary);
+}
+.device-profiles .pill {
+  justify-self: start;
+}
+.interface-settings [data-style-choice][aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.glass-filter {
+  position: absolute;
+  pointer-events: none;
+}
+html[data-theme="glass"] .shell {
+  --glass-base: color-mix(in srgb, var(--surface) 91%, var(--accent));
+  --glass-fill: color-mix(in srgb, var(--glass-base) 72%, transparent);
+  --glass-control: color-mix(in srgb, var(--accent) 13%, transparent);
+  --glass-solid: color-mix(in srgb, var(--glass-base) 93%, transparent);
+}
+html[data-theme="glass"] .shell[data-scheme="light"] {
+  --glass-fill: color-mix(in srgb, var(--glass-base) 80%, transparent);
+  --glass-rim:
+    inset 0 1px 1px white, inset 0 0 0 1px #ffffffba, 0 0 0 1px #28143410;
+  --glass-shadow: var(--glass-rim), 0 12px 36px #28143414;
+}
+
+html[data-theme="glass"]
+  .shell
+  :is(
+    .hero,
+    .preferences > section,
+    .dock,
+    .now,
+    .player,
+    .tabs,
+    .menu,
+    .toast,
+    dialog,
+    .shelf
+  ) {
+  background: var(--glass-glint), var(--glass-fill);
+  backdrop-filter: var(--glass-filter);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-panel);
+}
+html[data-theme="glass"] .shell :is(.menu, .toast, dialog) {
+  background: var(--glass-glint), var(--glass-solid);
+}
+html[data-theme="glass"] .shell :is(.tabs, .dock) {
+  border-radius: var(--radius-tab);
+}
+html[data-theme="glass"] .shell :is(.player, .now, .hero) {
+  border-radius: var(--radius-player);
+}
+html[data-theme="glass"] .shell:not(.mini-shell) .player {
+  padding: clamp(10px, 1.3vw, 20px);
+  margin: calc(-1 * clamp(10px, 1.3vw, 20px));
+}
+html[data-theme="glass"] .shell:not(.mini-shell) .player .art {
+  border-radius: 26px;
+}
+html[data-theme="glass"] .shell .shelf {
+  padding: 12px;
+}
+html[data-theme="glass"] .shell .side {
+  color: var(--ink);
+}
+html[data-theme="glass"] .shell .side :is(.lyrics, .queue-scroll) {
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    color-mix(in srgb, var(--surface) 40%, transparent),
+    transparent
+  );
+  border-radius: var(--radius-panel);
+}
+html[data-theme="glass"]
+  .shell
+  :is(.pill, .icon, .chips button, .shortcuts button, .menu button, .play) {
+  border-radius: var(--radius-button);
+  box-shadow: var(--glass-rim);
+}
+html[data-theme="glass"]
+  .shell
+  :is(.pill, .icon, .chips button, .shortcuts button, .menu button):not(
+    [aria-pressed="true"],
+    .play,
+    .active,
+    .on,
+    .solid
+  ) {
+  background: var(--glass-control);
+}
+html[data-theme="glass"] .shell :is(.row, .entry) button {
+  box-shadow: none;
+}
+html[data-theme="glass"] .shell .tabs button {
+  isolation: isolate;
+  position: relative;
+}
+html[data-theme="glass"] .shell .tabs button.on:has(.glass-selection) {
+  background: transparent;
+}
+.glass-selection {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--glass-glint), var(--accent);
+  border-radius: inherit;
+  box-shadow:
+    var(--glass-rim),
+    0 3px 9px #0002;
+}
+html[data-theme="glass"] .shell .menu {
+  transform-origin: top right;
+}
+@supports (backdrop-filter: url("#melo-lens") blur(1px)) {
+  html[data-theme="glass"]:has(.glass-filter) .shell .tabs,
+  html[data-theme="glass"]:has(.glass-filter) .shell.mini-shell .player {
+    backdrop-filter: url("#melo-lens") var(--glass-filter);
+  }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  html[data-theme="glass"] .shell {
+    --glass-fill: var(--glass-base);
+  }
+}
+html[data-theme="glass"] .shell :is(.player, main, .menu, .desk) {
+  animation: none;
+}
+html[data-theme="glass"] .shell * {
+  transition-property: transform, opacity;
+}
+html[data-theme="glass"] .shell button:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-theme="glass"] * {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+html[data-theme="glass"] .shell .hero .pill:not(.play) {
+  color: var(--on-accent);
+  background: var(--glass-glint), var(--accent);
+}
+html[data-theme="glass"] .shell .lyrics button:not(.current, :hover) {
+  color: color-mix(in srgb, var(--ink) 68%, transparent);
+}
+html[data-theme="glass"] .shell .menu {
+  display: grid;
+  gap: 4px;
+}
+html[data-theme="glass"] .shell .menu button:hover {
+  background: var(--muted);
+}
+html[data-theme="glass"] .shell .shelf .virtual-rows {
+  border-radius: 18px;
+}
+html[data-theme="glass"] .shell :is(.virtual-rows, .row, .entry) {
+  backdrop-filter: none;
+}
+html[data-theme="glass"] .shell .side-tools .tabs button {
+  transition: none;
+}
+html[data-theme="glass"] .shell[data-mode="2"] .player {
+  visibility: hidden;
+}
+html[data-theme="glass"] .shell :is(.desk, .side, .player, .menu) {
+  transition: none;
+}
+@media (max-height: 720px) {
+  html[data-theme="glass"] .shell:not(.mini-shell) .player {
+    margin: -6px;
+    padding: 6px;
+  }
+}

@@ -173,3 +173,36 @@ test("invalid local settings are protected from fallback writes", (t) => {
   assert.deepEqual(readLocal("broken", {}), { value: {}, writable: false });
   assert.equal(readLocal("missing", {}).writable, true);
 });
+
+import { filterTracks, trackIndex } from "./libraryState.js";
+import { groupTracks } from "./listening.js";
+test("10,000 tracks: search, edits, group membership, reordering and bounded render windows", () => {
+  const tracks = Array.from({ length: 10000 }, (_, i) => ({
+    id: String(i),
+    title: "Track " + i,
+    artist: "Artist " + (i % 500),
+    album: "Album " + i,
+    favorite: i % 10 === 0,
+  }));
+  const index = trackIndex(tracks);
+  assert.equal(trackIndex(tracks), index);
+  assert.equal(index.get("9999"), tracks.at(-1));
+  assert.equal(filterTracks(tracks, ""), tracks);
+  assert.equal(filterTracks(tracks, "", true).length, 1000);
+  assert.equal(filterTracks(tracks, "  TRACK 9999 ")[0], tracks.at(-1));
+  const edited = tracks.with(9999, { ...tracks.at(-1), title: "Updated" });
+  assert.equal(filterTracks(edited, "updated").length, 1);
+  assert.equal(filterTracks(edited, "track 9999").length, 0);
+  assert.equal(trackIndex(edited).get("9999").title, "Updated");
+  assert.equal(groupTracks(tracks, "artists").length, 500);
+  assert.equal(groupTracks(tracks, "albums").length, 10000);
+  const reversed = queueFor(tracks, tracks.map((t) => t.id).reverse());
+  assert.equal(reversed[0], tracks.at(-1));
+  for (let top = 0; top < 720000; top += 257) {
+    const [start, end] = windowRange(10000, top, 792);
+    assert.ok(
+      start <= Math.floor(top / 72) && end <= 10000 && end - start <= 22,
+    );
+    assert.ok(end >= Math.min(10000, Math.ceil((top + 720) / 72)));
+  }
+});

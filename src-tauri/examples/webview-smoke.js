@@ -26,11 +26,17 @@
       result.restoredInterface =
         document.documentElement.lang === "en" &&
         !!el('.shell[data-scheme="light"]');
-      result.ok = result.ok && result.recovery && result.restoredInterface;
+      result.ok =
+        result.ok &&
+        result.recovery &&
+        result.restoredInterface &&
+        document.documentElement.dataset.theme === "glass";
       el('[data-page="settings"]').click();
       const select = await find(() => el(".interface-settings select"));
       select.value = "ru";
       select.dispatchEvent(new Event("change", { bubbles: true }));
+      el('[data-style-choice="material"]').click();
+      await find(() => document.documentElement.dataset.theme === "material");
       el('[data-scheme-choice="dark"]').click();
       await find(
         () =>
@@ -138,8 +144,11 @@
       () => a.currentTime > 1.2 && el(".current")?.innerText === "Second",
     );
     const spectrum = await find(() => el("canvas.spectrum"));
-    if (getComputedStyle(spectrum).pointerEvents !== "none" ||
-        getComputedStyle(spectrum).position !== "fixed" || !spectrum.width)
+    if (
+      getComputedStyle(spectrum).pointerEvents !== "none" ||
+      getComputedStyle(spectrum).position !== "fixed" ||
+      !spectrum.width
+    )
       throw Error("Spectrum must stay behind the player");
     result.spectrum = true;
     result.playing = a.currentTime > 1.2;
@@ -188,10 +197,71 @@
       ).click();
     await click("[data-back]");
     await dock("settings");
+    await click('[data-style-choice="material"]');
+    await find(() => document.documentElement.dataset.theme === "material");
+    await click('[data-style-choice="glass"]');
+    await find(
+      () =>
+        el(".glass-filter") &&
+        getComputedStyle(el(".dock")).backdropFilter.includes("blur"),
+    );
+    const invoke = window.__TAURI_INTERNALS__.invoke;
+    const actual = await invoke("audio_output");
+    result.outputDetected = !!actual?.id;
+    const emitDevice = (payload) =>
+      invoke("plugin:event|emit", { event: "audio-output", payload });
+    const headphones = { id: "smoke-headphones", name: "Smoke headset" };
+    await emitDevice(headphones);
+    await find(
+      () => el(".device-profiles strong")?.innerText === headphones.name,
+    );
+    if (
+      el(".device-profiles [role=switch]").getAttribute("aria-checked") ===
+      "false"
+    )
+      await click(".device-profiles [role=switch]");
+    if (!el(".device-profiles input")) await click(".device-profiles .pill");
+    const delayInput = await find(() => el(".device-profiles input"));
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    ).set.call(delayInput, "230");
+    delayInput.dispatchEvent(new Event("input", { bubbles: true }));
+    await find(() => delayInput.value === "230");
+    await button("Бас");
+    await find(() => el(".equalizer input").value === "6");
+    await emitDevice(null);
+    await find(
+      () =>
+        !el(".device-profiles input") && el(".equalizer input").value === "0",
+    );
+    await emitDevice(headphones);
+    await find(
+      () =>
+        el(".device-profiles input")?.value === "230" &&
+        el(".equalizer input").value === "6",
+    );
+    a.currentTime = 1.12;
+    await click(".song-info button");
+    await find(() => el(".current")?.innerText === "First");
+    await emitDevice(null);
+    await find(() => el(".current")?.innerText === "Second");
+    await emitDevice(headphones);
+    await find(() => el(".current")?.innerText === "First");
+    await click("[data-back]");
+    await find(() => el(".device-profiles input"));
+    await click(".device-profiles .pill");
+    await find(() => !el(".device-profiles input"));
+    await emitDevice(actual);
+    result.profiles = true;
     await click(".spectrum-toggle");
-    await find(() => JSON.parse(localStorage.getItem("melo.design")).spectrum === false);
+    await find(
+      () => JSON.parse(localStorage.getItem("melo.design")).spectrum === false,
+    );
     await click(".spectrum-toggle");
-    await find(() => JSON.parse(localStorage.getItem("melo.design")).spectrum === true);
+    await find(
+      () => JSON.parse(localStorage.getItem("melo.design")).spectrum === true,
+    );
     const changeLocale = async (code, title) => {
       const select = await find(() => el(".interface-settings select"));
       select.value = code;
@@ -253,6 +323,22 @@
     await find(() => el('[data-align="right"]'));
     await click(".song-info button");
     await find(() => el(".current"));
+    await find(
+      () =>
+        el(".glass-selection") &&
+        getComputedStyle(el(".tabs")).backdropFilter.includes("melo-lens"),
+    );
+    await click(".tabs button:last-child");
+    await find(
+      () =>
+        el(".tabs button:last-child .glass-selection") &&
+        el(".queue-scroll .row"),
+    );
+    if (getComputedStyle(el(".queue-scroll .row")).backdropFilter !== "none")
+      throw Error("Blur on a virtual row");
+    await click(".tabs button:first-child");
+    await find(() => el(".current"));
+    result.glass = true;
     result.design = getComputedStyle(el(".current")).textAlign === "right";
     await click('[title="Ещё"]');
     await click(".menu button:first-child");
@@ -304,6 +390,9 @@
     await find(() => el(".mini-shell"));
     await delay(500);
     result.mini =
+      getComputedStyle(el(".mini-shell .player")).backdropFilter.includes(
+        "melo-lens",
+      ) &&
       innerWidth < 600 &&
       el(".controls").getBoundingClientRect().bottom <= innerHeight;
     await click('[title="Вернуть окно"]');

@@ -1,3 +1,4 @@
+import { trackIndex } from "./libraryState.js";
 import { tr, languages } from "./i18n.js";
 import React, { useMemo } from "react";
 import {
@@ -21,6 +22,7 @@ import {
   ChartNoAxesColumn,
 } from "lucide-react";
 import { Art, LibraryView, Design, Equalizer } from "./Explore";
+import { DeviceProfiles } from "./DeviceProfiles";
 import { Backups } from "./Backups";
 import "./workspace.css";
 import { useDock } from "./useDock";
@@ -58,7 +60,7 @@ export function Dock({ page, go }) {
 }
 function Home({ tracks, track, lists, log, launch, open, go, section }) {
   const { recent, favorites, newest } = useMemo(() => {
-    const byId = new Map(tracks.map((t) => [t.id, t]));
+    const byId = trackIndex(tracks);
     return {
       recent: [
         ...new Set(log.history.map((t) => byId.get(t.id)).filter(Boolean)),
@@ -160,6 +162,7 @@ function Preferences({
   setDesign,
   eq,
   setEq,
+  profiles,
   backups,
   folders,
   refresh,
@@ -186,6 +189,19 @@ function Preferences({
             ))}
           </select>
         </label>
+        <div role="group" aria-label={tr("Стиль интерфейса")}>
+          {["material", "glass"].map((style) => (
+            <button
+              key={style}
+              className="pill"
+              data-style-choice={style}
+              aria-pressed={(design.style || "material") === style}
+              onClick={() => setDesign({ ...design, style })}
+            >
+              {style === "glass" ? "Liquid Glass" : "Material"}
+            </button>
+          ))}
+        </div>
         <div role="group" aria-label={tr("Тема")}>
           <span>{tr("Тема")}</span>
           {[
@@ -222,6 +238,7 @@ function Preferences({
       </section>
       <section>
         <h2>{tr("Эквалайзер")}</h2>
+        {windowsDesktop && <DeviceProfiles profiles={profiles} eq={eq} />}
         <Equalizer values={eq} set={setEq} />
         <label className="fade-control">
           {tr("Плавный переход")} · {design.fade || 0} {tr("сек.")}

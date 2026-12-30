@@ -21,14 +21,14 @@
 .shell {
   color: var(--ink);
   transition:
-    color 0.85s,
-    --accent 0.85s,
-    --on-accent 0.85s,
-    --secondary 0.85s,
-    --ink 0.85s,
-    --surface 0.85s,
-    --panel 0.85s,
-    --highlight 0.85s;
+    color var(--theme-duration),
+    --accent var(--theme-duration),
+    --on-accent var(--theme-duration),
+    --secondary var(--theme-duration),
+    --ink var(--theme-duration),
+    --surface var(--theme-duration),
+    --panel var(--theme-duration),
+    --highlight var(--theme-duration);
   isolation: isolate;
   min-height: 100svh;
   background: linear-gradient(
@@ -43,8 +43,8 @@
   inset: -15%;
   z-index: -1;
 
-  filter: blur(95px) saturate(0.76);
-  opacity: 0.29;
+  filter: blur(var(--wash-blur)) saturate(var(--wash-saturation));
+  opacity: var(--wash-opacity);
   pointer-events: none;
 }
 .wash img {
@@ -98,7 +98,7 @@ button:active {
 }
 .pill,
 .tabs button {
-  border-radius: 50px;
+  border-radius: var(--radius-button);
   padding: 12px 20px;
   font-size: 14px;
   font-weight: 700;
@@ -115,8 +115,8 @@ button:active {
   color: var(--on-accent);
 }
 .tabs {
-  padding: 4px;
-  border-radius: 40px;
+  padding: var(--tab-padding);
+  border-radius: var(--radius-tab);
 }
 .tabs button {
   padding: 10px 22px;
@@ -133,18 +133,18 @@ main {
   gap: var(--gap);
   width: min(88%, 1280px);
   margin: max(20px, calc((100svh - var(--size) - 430px) / 2)) auto 32px;
-  animation: enter 0.7s both;
+  animation: enter var(--panel-duration) both;
 }
 .player {
   min-width: 0;
-  animation: enter 0.6s;
+  animation: enter var(--player-duration);
 }
 .art {
   display: block;
   width: 100%;
   aspect-ratio: 1;
   position: relative;
-  border-radius: 30px;
+  border-radius: var(--radius-player);
   box-shadow: 0 22px 60px #10060452;
   overflow: hidden;
 }
@@ -152,7 +152,7 @@ main {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  animation: enter 0.55s;
+  animation: enter var(--art-duration);
 }
 .art svg {
   position: absolute;
@@ -345,14 +345,14 @@ input::-moz-range-progress {
 .menu,
 .toast {
   background: var(--panel);
-  box-shadow: 0 12px 42px #0005;
-  border-radius: 22px;
+  box-shadow: var(--shadow-menu);
+  border-radius: var(--radius-menu);
   padding: 9px;
   position: absolute;
   right: 0;
   top: 54px;
   z-index: 5;
-  animation: enter 0.25s;
+  animation: enter var(--menu-duration);
 }
 .menu {
   max-height: 65vh;
@@ -384,7 +384,8 @@ input::-moz-range-progress {
   background: #0008;
   backdrop-filter: blur(8px);
 }
-.about h2, .about h3 {
+.about h2,
+.about h3 {
   font-weight: 750;
 }
 .about h2 {
@@ -405,7 +406,8 @@ input::-moz-range-progress {
   line-height: 1.2;
   letter-spacing: -1px;
 }
-.about p, .about ul {
+.about p,
+.about ul {
   color: var(--secondary);
   font-size: 14px;
 }

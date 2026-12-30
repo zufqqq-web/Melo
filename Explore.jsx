@@ -1,3 +1,4 @@
+import { trackIndex, filterTracks } from "./libraryState.js";
 import { tr, language } from "./i18n.js";
 import React, { useRef, useEffect, useState, useMemo } from "react";
 import {
@@ -280,6 +281,13 @@ function Stats({ log, byId, launch }) {
     </>
   );
 }
+function GroupRows({ items, children }) {
+  return items.length > 40 ? (
+    <VirtualRows items={items}>{children}</VirtualRows>
+  ) : (
+    items.map(children)
+  );
+}
 function LibraryBrowser({
   tracks,
   lists,
@@ -298,7 +306,7 @@ function LibraryBrowser({
     [editing, edit] = useState(false),
     [deleting, ask] = useState(false),
     [query, search] = useState("");
-  const byId = useMemo(() => new Map(tracks.map((t) => [t.id, t])), [tracks]);
+  const byId = useMemo(() => trackIndex(tracks), [tracks]);
   const playlist = section === "lists";
   const groups = useMemo(
     () =>
@@ -318,12 +326,20 @@ function LibraryBrowser({
   const all = section === "tracks" || section === "favorites";
   const subset = useMemo(
     () =>
-      (editing || all ? tracks : group?.items || []).filter(
-        (t) =>
-          (section !== "favorites" || t.favorite) &&
-          (!needle || matches([t.title, t.artist, t.album].join(" "))),
+      filterTracks(
+        editing || all ? tracks : group?.items || [],
+        needle,
+        section === "favorites",
       ),
-    [editing, section, tracks, group, needle],
+    [editing, all, tracks, group, needle, section],
+  );
+  const membership = useMemo(() => new Set(group?.ids), [group]);
+  const visibleGroups = useMemo(
+    () =>
+      group
+        ? []
+        : groups.filter((g) => matches(g.title + " " + (g.subtitle || ""))),
+    [groups, group, needle],
   );
   function open(k) {
     select(k);
@@ -526,7 +542,7 @@ function LibraryBrowser({
                 {subset.length > 0 && (
                   <VirtualRows key={query} items={subset}>
                     {(t) => {
-                      const inList = group.ids?.includes(t.id);
+                      const inList = membership.has(t.id);
                       const toggle = () =>
                         update({ ids: toggleTrack(group.ids, t.id) });
                       return (
@@ -595,9 +611,8 @@ function LibraryBrowser({
               </>
             ) : (
               <>
-                {groups
-                  .filter((g) => matches(g.title + " " + (g.subtitle || "")))
-                  .map((g) => (
+                <GroupRows items={visibleGroups} key={query}>
+                  {(g) => (
                     <Entry
                       key={g.key}
                       title={g.title}
@@ -639,7 +654,8 @@ function LibraryBrowser({
                         </button>
                       )}
                     </Entry>
-                  ))}
+                  )}
+                </GroupRows>
                 {!groups.length && (
                   <p>
                     {playlist

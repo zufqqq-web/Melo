@@ -1,4 +1,59 @@
 {
+  "Не удалось определить аудиоустройство": [
+    "Could not detect audio output",
+    "Audio qurilma aniqlanmadi",
+    "Аудио құрылғы анықталмады"
+  ],
+  "Профили устройств": [
+    "Device profiles",
+    "Qurilma profillari",
+    "Құрылғы профильдері"
+  ],
+  "Нет устройства вывода": [
+    "No output device",
+    "Ovoz chiqarish qurilmasi yo‘q",
+    "Шығыс құрылғысы жоқ"
+  ],
+  "Эквалайзер и задержка для этого устройства": [
+    "EQ and lyrics delay for this device",
+    "Bu qurilma uchun ekvalayzer va matn kechikishi",
+    "Осы құрылғыға арналған эквалайзер мен мәтін кідірісі"
+  ],
+  "Общий эквалайзер без дополнительной задержки": [
+    "Default EQ with no extra delay",
+    "Umumiy ekvalayzer, qo‘shimcha kechikishsiz",
+    "Жалпы эквалайзер, қосымша кідіріссіз"
+  ],
+  "Задержка текста": [
+    "Lyrics delay",
+    "Matn kechikishi",
+    "Мәтін кідірісі"
+  ],
+  "Если текст опережает звук, увеличьте задержку.": [
+    "If lyrics appear too early, increase the delay.",
+    "Matn ovozdan oldin chiqsa, kechikishni oshiring.",
+    "Мәтін дыбыстан ерте шықса, кідірісті ұлғайтыңыз."
+  ],
+  "Удалить профиль": [
+    "Delete profile",
+    "Profilni o‘chirish",
+    "Профильді жою"
+  ],
+  "Создать профиль": [
+    "Create profile",
+    "Profil yaratish",
+    "Профиль жасау"
+  ],
+  "Стиль интерфейса": [
+    "Interface style",
+    "Interfeys uslubi",
+    "Интерфейс стилі"
+  ],
+  "Новый стиль Liquid Glass и профили аудиоустройств.": [
+    "New Liquid Glass style and audio device profiles.",
+    "Yangi Liquid Glass uslubi va audio qurilma profillari.",
+    "Жаңа Liquid Glass стилі және аудио құрылғы профильдері."
+  ],
   "Фоновый спектр": ["Background spectrum", "Fon spektri", "Фондық спектр"],
   "Главная": [
     "Home",

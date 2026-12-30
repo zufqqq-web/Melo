@@ -82,8 +82,9 @@ export function useListening(audio, track, notify) {
   }, [track.id]);
   return log;
 }
-export function useEqualizer(audio, notify, visualize) {
-  const [values, store] = useStored("eq", flat, notify);
+export function useEqualizer(audio, notify, visualize, { profile, update }) {
+  const [base, store] = useStored("eq", flat, notify);
+  const values = profile?.eq ?? base;
   const graph = useRef(null);
   function apply(next) {
     try {
@@ -100,13 +101,19 @@ export function useEqualizer(audio, notify, visualize) {
       return false;
     }
   }
+  useEffect(() => {
+    if (graph.current || audio.current?.some((element) => !element.paused))
+      apply(values);
+  }, [values]);
   return [
     values,
     (next) => {
-      if (apply(next)) store(next);
+      if (profile) update({ ...profile, eq: next });
+      else store(next);
     },
     () => apply(values),
     graph,
+    base,
   ];
 }
 

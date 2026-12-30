@@ -1,18 +1,17 @@
+import { trackIndex, filterTracks } from "./libraryState.js";
 import { readLocal } from "./preferences";
+import { useProfiles } from "./DeviceProfiles";
+import { lyricOffset } from "./profiles";
 import Spectrum from "./Spectrum";
-import { scanLibrary } from "./nativeImport";
+import { useImport } from "./useImport";
+import { usePlayerKeys } from "./usePlayerKeys";
+import { About, useUpdates } from "./Updates";
+import { clock, Icon, Row, Offset, Backdrop } from "./PlayerParts";
 import { recover } from "./restore";
 import { tr, language, changeLanguage } from "./i18n.js";
-import {
-  desktop,
-  windowsDesktop,
-  updateMelo,
-  forgetAudio,
-  importNative,
-} from "./desktop";
+import { desktop, windowsDesktop, forgetAudio } from "./desktop";
 
-import { coverLookup, droppedFiles } from "./music";
-import { version } from "./package.json";
+import { droppedFiles } from "./music";
 
 import { AudioDecks } from "./AudioDecks";
 import { successor } from "./playback";
@@ -21,13 +20,12 @@ import React, { useEffect, useRef, useState, useMemo } from "react";
 import { createRoot } from "react-dom/client";
 import { useLibrary, loadLibrary, usePreferences } from "./useLibrary";
 import { useBackups } from "./Backups";
-import { mergeBatch } from "./libraryState";
+
 import { useCover } from "./useCover";
 import { VirtualRows } from "./Queue";
 import { Dock, Workspace, Bar } from "./Workspace";
 import {
   AudioLines,
-  X,
   Scan,
   TextAlignCenter,
   PanelsTopLeft,
@@ -36,8 +34,6 @@ import {
   Library,
   Languages,
   Timer,
-  Minus,
-  RotateCcw,
   Plus,
   Maximize,
   Minimize,
@@ -56,12 +52,10 @@ import {
   Ellipsis,
   FileText,
   RefreshCw,
-  Trash2,
   ChevronDown,
-  Music2,
   Search,
 } from "lucide-react";
-import { readTrack, trackId, parseLrc } from "./music";
+import { parseLrc } from "./music";
 import "./fonts/google-sans.css";
 import "./style.css";
 import "./appearance.css";
@@ -70,6 +64,12 @@ import { LibraryView, Sheet, appearance } from "./Explore";
 import { useStored, useListening, useEqualizer, useMini } from "./usePlayer";
 import { queueFor } from "./listening";
 
+import "./tokens.css";
+import "./glass.css";
+const GlassEffects = React.lazy(() => import("./GlassEffects"));
+const Selection = React.lazy(() =>
+  import("./GlassEffects").then((m) => ({ default: m.Selection })),
+);
 const Lyrics = React.lazy(() => import("./Lyrics"));
 const Studio = React.lazy(() => import("./Studio"));
 const LyricsSearch = React.lazy(() => import("./LyricsSearch"));
@@ -83,153 +83,6 @@ const demo = {
   artist: "Melo",
   duration: 64,
 };
-const clock = (t) =>
-  Math.floor(t / 60) + ":" + String(Math.floor(t % 60)).padStart(2, "0");
-function Icon({
-  icon: I,
-  label,
-  onClick,
-  size = 22,
-  cls = "",
-  fill = false,
-  ...props
-}) {
-  return (
-    <button
-      title={label}
-      aria-label={label}
-      onClick={onClick}
-      className={"icon " + cls}
-      {...props}
-    >
-      <I size={size} fill={fill ? "currentColor" : "none"} />
-    </button>
-  );
-}
-function Row({ item, active, choose, remove, edit, addTo }) {
-  const cover = useCover(item.cover);
-  return (
-    <div
-      className={"row flex items-center gap-3 " + (active ? "selected" : "")}
-    >
-      <button
-        className="flex flex-1 min-w-0 items-center gap-3 text-left"
-        onClick={choose}
-      >
-        {cover ? (
-          <img
-            loading="lazy"
-            decoding="async"
-            src={cover}
-            className="size-12 rounded-xl object-cover"
-          />
-        ) : (
-          <Music2 />
-        )}
-        <span className="min-w-0">
-          <b className="block truncate">{item.title}</b>
-          <small className="block truncate">
-            {item.artist || tr("Неизвестный исполнитель")}
-          </small>
-        </span>
-      </button>
-      <small>{item.duration ? clock(item.duration) : ""}</small>
-      <Icon
-        icon={ListPlus}
-        label={tr("Добавить в плейлист")}
-        size={18}
-        onClick={addTo}
-      />
-      <Icon
-        icon={Pencil}
-        label={tr("Редактировать трек")}
-        onClick={edit}
-        size={17}
-      />
-      <Icon
-        icon={Trash2}
-        label={tr("Удалить из медиатеки")}
-        onClick={remove}
-        size={18}
-      />
-    </div>
-  );
-}
-
-function Offset({ value, change }) {
-  const adjust = (ms) => change(Math.max(-10000, Math.min(10000, ms)));
-  return (
-    <div className="offset">
-      <div className="flex items-center justify-between">
-        <span>{tr("Смещение текста")}</span>
-        <output>
-          {value > 0 ? "+" : ""}
-          {value}
-          {tr(" мс ")}
-        </output>
-        <Icon
-          size={17}
-          icon={RotateCcw}
-          label={tr("Сбросить смещение")}
-          onClick={() => adjust(0)}
-        />
-      </div>
-      <div className="flex items-center gap-2">
-        <Icon
-          size={18}
-          icon={Minus}
-          label={tr("Раньше на 50 мс")}
-          onClick={() => adjust(value - 50)}
-        />
-        <input
-          aria-label={tr("Смещение текста")}
-          type="range"
-          min="-10000"
-          max="10000"
-          step="50"
-          value={value}
-          style={{ "--p": (value + 10000) / 200 + "%" }}
-          onChange={(e) => adjust(+e.target.value)}
-        />
-        <Icon
-          size={18}
-          icon={Plus}
-          label={tr("Позже на 50 мс")}
-          onClick={() => adjust(value + 50)}
-        />
-      </div>
-      <div className="flex justify-between text-xs opacity-75">
-        <span>{tr("Раньше")}</span>
-        <span>{tr("Позже")}</span>
-      </div>
-    </div>
-  );
-}
-
-function Backdrop({ cover }) {
-  const [layers, setLayers] = useState([cover]);
-  useEffect(() => {
-    setLayers((old) =>
-      old.at(-1) === cover
-        ? old
-        : [...old.filter((x) => x !== cover).slice(-2), cover],
-    );
-    const timer = setTimeout(() => setLayers([cover]), 1050);
-    return () => clearTimeout(timer);
-  }, [cover]);
-  return (
-    <div className="wash" aria-hidden="true">
-      {layers.map((src, i) => (
-        <img
-          key={src}
-          src={src}
-          alt=""
-          className={i === layers.length - 1 ? "visible-layer" : ""}
-        />
-      ))}
-    </div>
-  );
-}
 // Stable event handler so the library need not redraw on each playback tick.
 function useCurrentCallback(fn) {
   const callback = useRef(fn);
@@ -265,14 +118,14 @@ function App() {
   const [tracks, store] = useLibrary(),
     [id, select] = useState("demo");
   const track = useMemo(
-    () => tracks.find((t) => t.id === id) || { ...demo, title: tr(demo.title) },
+    () => trackIndex(tracks).get(id) || { ...demo, title: tr(demo.title) },
     [tracks, id, locale],
   );
   const about = useRef(null);
   const cover = useCover(track.cover) || "/sunset.png";
   const [studio, editTrack] = useState(null);
   const editing = useMemo(
-    () => studio && tracks.find((t) => t.id === studio),
+    () => studio && trackIndex(tracks).get(studio),
     [tracks, studio],
   );
   const [mode, setMode] = useState(0);
@@ -327,6 +180,12 @@ function App() {
     { theme: "cover", scale: 100, align: "" },
     notify,
   );
+  const glass = design.style === "glass";
+  React.useLayoutEffect(() => {
+    document.documentElement.dataset.theme = glass ? "glass" : "material";
+    document.documentElement.style.background =
+      design.mode === "light" ? "#fffbf8" : "#181413";
+  }, [glass, design.mode]);
   const activeDesign = useMemo(
     () => ({ ...design, ...track.visual }),
     [design, track.visual],
@@ -339,7 +198,13 @@ function App() {
     [activeDesign, theme],
   );
   const visualize = design.spectrum !== false;
-  const [eq, setEq, activate, graph] = useEqualizer(pair, notify, visualize);
+  const profiles = useProfiles(notify);
+  const [eq, setEq, activate, graph, baseEq] = useEqualizer(
+    pair,
+    notify,
+    visualize,
+    profiles,
+  );
 
   const [mini, toggleMini] = useMini(notify);
   const log = useListening(audio, track, notify);
@@ -463,6 +328,7 @@ function App() {
     const button = playButton.current;
     if (
       button &&
+      !glass &&
       !window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
       const from = button.offsetWidth;
@@ -481,7 +347,7 @@ function App() {
         { duration: 430 },
       );
     }
-  }, [track.file, playing, start]);
+  }, [track.file, playing, start, glass]);
   const seek = React.useCallback(
     (v) => {
       v = Math.max(0, Math.min(duration, v));
@@ -536,46 +402,24 @@ function App() {
     }
     choose(order[(i + delta + n) % n]);
   }
-  const key = React.useEffectEvent((e) => {
-    if (document.querySelector("dialog[open]")) return;
-    if (e.code === "Space") {
-      if (
-        e.defaultPrevented ||
-        e.isComposing ||
-        e.ctrlKey ||
-        e.altKey ||
-        e.metaKey ||
-        e.target.isContentEditable ||
-        e.target.matches('textarea, select, button, input:not([type="range"])')
-      )
-        return;
-      e.preventDefault();
-      if (!e.repeat) toggle();
-      return;
-    }
-    if (e.key === "Escape") {
-      if (mini) {
-        toggleMini();
-        return;
-      }
-      if (focus) {
-        setMode(0);
-        return;
-      }
-      if (page === "player" && !menu && !editingOffset && !small) go(previous);
-      show(false);
-      editOffset(false);
-      collapse(false);
-    }
-    if (["INPUT", "BUTTON", "SELECT", "TEXTAREA"].includes(e.target.tagName))
-      return;
-    if (e.key === "ArrowRight") seek(time + 5);
-    if (e.key === "ArrowLeft") seek(time - 5);
+  usePlayerKeys({
+    toggle,
+    mini,
+    toggleMini,
+    focus,
+    setMode,
+    page,
+    menu,
+    editingOffset,
+    small,
+    go,
+    previous,
+    show,
+    editOffset,
+    collapse,
+    seek,
+    time,
   });
-  useEffect(() => {
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
   function patch(t, data) {
     store
       .edit(t.id, data)
@@ -594,152 +438,36 @@ function App() {
     settings,
     lists,
     design,
-    eq,
+    baseEq,
     notify,
   );
-  const [updating, setUpdating] = useState("");
-  const [onlineUpdates, setOnlineUpdates] = useState(false);
-  useEffect(() => {
-    if (!windowsDesktop) return;
-    updateMelo(false, true)
-      .then((message) => {
-        setOnlineUpdates(message !== null);
-        if (message?.startsWith("version:"))
-          notify(
-            tr("Доступна Melo") +
-              " " +
-              message.slice(8) +
-              " · " +
-              tr("Настройки") +
-              " → " +
-              tr("Проверить обновления"),
-          );
-      })
-      .catch(() => setOnlineUpdates(true));
-  }, []);
-
-  async function runUpdate(file) {
-    show(false);
-    if (importing.current) return notify(tr("Дождитесь завершения импорта"));
-    if (updating) return;
-    setUpdating(file ? tr("Проверка пакета Melo…") : tr("Обновление Melo…"));
-    try {
-      notify(tr(await updateMelo(file)));
-    } catch (error) {
-      notify(tr(String(error)));
-    } finally {
-      setUpdating("");
-    }
-  }
-  async function add(files, fromFolder = false) {
-    if (!restored || importing.current || collection || backups.busy)
-      return notify(tr("Дождитесь завершения загрузки"));
-    const items = Array.from(files);
-    if (
-      (items.length === 1 && /\.zip$/i.test(items[0].name)) ||
-      items.some((f) => f.name.toLowerCase() === "melo.sqlite")
-    ) {
-      openCollection(items);
-      return;
-    }
-    importing.current = true;
-    setProgress(tr("Импорт музыки…"));
-    try {
-      await importFiles(items, fromFolder);
-    } finally {
-      importing.current = false;
-      setProgress("");
-    }
-  }
-  async function importFiles(files, fromFolder) {
-    const all = Array.from(files),
-      texts = all.filter((f) => /\.lrc$/i.test(f.name));
-    const textFiles = new Set(texts);
-    const songs = all.filter(
-      (f) =>
-        !textFiles.has(f) &&
-        (f.type.startsWith("audio/") ||
-          /\.(mp3|ogg|wav|flac|m4a|aac|opus)$/i.test(f.name)),
-    );
-    if (!songs.length && !texts.length)
-      return notify(tr("Выберите аудиофайл или .lrc"));
-
-    if (fromFolder && !songs.length)
-      return notify(tr("В папке нет аудиофайлов"));
-    const path = (f) => (fromFolder ? f.webkitRelativePath : f.name);
-    const base = (f) =>
-      path(f)
-        .replace(/\.[^.]+$/, "")
-        .toLowerCase();
-    const findCover = coverLookup(all, fromFolder);
-    const sidecars = new Map(texts.map((f) => [base(f), f]));
-    const existing = new Map(tracks.map((t) => [t.id, t]));
-    const seen = new Set();
-    const added = [];
-    const explicitLyrics = new Set();
-    let skipped = 0;
-    if (fromFolder)
-      songs.sort((a, b) =>
-        path(a).localeCompare(path(b), undefined, { numeric: true }),
-      );
-    for (const [i, file] of songs.entries()) {
-      if (songs.length > 1)
-        setProgress(tr("Импорт музыки · ") + (i + 1) + " / " + songs.length);
-      const id = trackId(file);
-      if (seen.has(id)) continue;
-      seen.add(id);
-      try {
-        let t = existing.get(id) || {
-          ...(await readTrack(file)),
-          order: Date.now() + i,
-        };
-        const picture = findCover(file);
-        if (picture && !t.edited) t = { ...t, cover: picture };
-        const sidecar =
-          sidecars.get(base(file)) ||
-          (!fromFolder && songs.length === 1 && texts.length === 1
-            ? texts[0]
-            : null);
-        if (sidecar && !(fromFolder && t.edited)) {
-          const raw = await sidecar.text().catch(() => "");
-          if (parseLrc(raw).length) {
-            t = { ...t, lrc: raw, selectedLyrics: null };
-            if (!fromFolder) explicitLyrics.add(id);
-          } else skipped++;
-          sidecars.delete(base(sidecar));
-        }
-        added.push(t);
-      } catch {
-        skipped++;
-      }
-    }
-    if (!fromFolder)
-      for (const file of sidecars.values()) {
-        const t =
-          tracks.find((x) => base(x.file) === base(file)) ||
-          (!songs.length && texts.length === 1 && track.file ? track : null);
-        const raw = await file.text();
-        if (t && parseLrc(raw).length)
-          patch(t, { lrc: raw, selectedLyrics: null });
-        else skipped++;
-      }
-    if (skipped)
-      notify(tr("Не удалось прочитать или сопоставить файлы · ") + skipped);
-    else if (fromFolder) notify(tr("Треков в папке · ") + added.length);
-    if (added.length) {
-      const saved = await store.commit((current) =>
-        mergeBatch(current, added, existing, explicitLyrics),
-      );
-      if (!saved.length) return;
-      setScope(null);
-      choose(saved[0]);
-      filter(false);
-      search("");
-      collapse(false);
-    }
-    tab(false);
-  }
-
+  const { updating, onlineUpdates, runUpdate } = useUpdates(
+    importing,
+    show,
+    notify,
+  );
+  const { add, nativePick, open, upload, showLrc, pickLrc } = useImport({
+    restored,
+    importing,
+    collection,
+    backups,
+    tracks,
+    track,
+    store,
+    setProgress,
+    setFolders,
+    setScope,
+    choose,
+    filter,
+    search,
+    collapse,
+    tab,
+    openCollection,
+    notify,
+    input,
+    folder,
+    lrc,
+  });
   const remove = useCurrentCallback(async (t) => {
     if (importing.current) return notify(tr("Дождитесь завершения импорта"));
     try {
@@ -762,16 +490,7 @@ function App() {
   });
   const rows = useMemo(() => {
     if (!queue || focus || page !== "player") return [];
-    const needle = query.toLowerCase();
-    if (!needle && !fav) return order;
-    return order.filter(
-      (t) =>
-        (!fav || t.favorite) &&
-        (!needle ||
-          (t.artist + " " + t.album + " " + t.title)
-            .toLowerCase()
-            .includes(needle)),
-    );
+    return filterTracks(order, query, fav);
   }, [queue, focus, order, query, fav, page]);
   const renderRow = React.useCallback(
     (t) => (
@@ -785,50 +504,22 @@ function App() {
         remove={() => remove(t)}
       />
     ),
-    [track, launch, remove],
+    [track, launch, remove, locale],
   );
-  async function nativePick(source) {
-    if (importing.current || !restored || collection || backups.busy) return;
-    importing.current = true;
-    try {
-      const { first, summary, count } = await scanLibrary(
-        source,
-        tracks,
-        store,
-        setProgress,
-        importNative,
-      );
-      setFolders(summary.folders);
-      if (first && (source !== "refresh" || !tracks.length)) {
-        setScope(null);
-        choose(first);
-        filter(false);
-        search("");
-        collapse(false);
-        tab(false);
-      }
-      if (summary.skipped)
-        notify(tr("Недоступных файлов или папок · ") + summary.skipped);
-      else if (first || source === "refresh")
-        notify(tr("Добавлено треков · ") + count);
-    } catch (error) {
-      console.error(error);
-      notify(tr("Не удалось импортировать музыку"));
-    } finally {
-      setProgress("");
-      importing.current = false;
-    }
-  }
-  const open = () => (desktop ? nativePick("files") : input.current.click());
-
-  const upload = (e) => {
-    add(e.target.files, e.target === folder.current).catch(() =>
-      notify(tr("Ошибка чтения файла")),
-    );
-    e.target.value = "";
-  };
-  const showLrc = () => (track.file ? lrc.current.click() : open());
-  const pickLrc = React.useCallback(() => lrc.current.click(), []);
+  const renderQueueRow = React.useCallback(
+    (t) => (
+      <Row
+        key={t.id}
+        item={t}
+        active={t === track}
+        choose={() => choose(t)}
+        addTo={() => openSheet(t)}
+        edit={() => editTrack(t.id)}
+        remove={() => remove(t)}
+      />
+    ),
+    [track, choose, remove, locale],
+  );
   const control = (
     <Icon
       icon={playing ? Pause : Play}
@@ -873,6 +564,11 @@ function App() {
       }}
     >
       <Backdrop cover={cover} />
+      {glass && (
+        <React.Suspense fallback={null}>
+          <GlassEffects page={page} menu={menu} mini={mini} queue={queue} />
+        </React.Suspense>
+      )}
       {visualize && !mini && page === "player" && playing && track.file && (
         <Spectrum graph={graph} activate={activate} />
       )}
@@ -999,6 +695,7 @@ function App() {
             setDesign,
             eq,
             setEq,
+            profiles,
             backups,
             open,
             folders,
@@ -1170,6 +867,11 @@ function App() {
                     className={!queue ? "on" : ""}
                     onClick={() => tab(false)}
                   >
+                    {glass && !queue && (
+                      <React.Suspense fallback={null}>
+                        <Selection />
+                      </React.Suspense>
+                    )}
                     <Mic2 size={18} />
                     {tr("Текст ")}
                   </button>
@@ -1177,6 +879,11 @@ function App() {
                     className={queue ? "on" : ""}
                     onClick={() => tab(true)}
                   >
+                    {glass && queue && (
+                      <React.Suspense fallback={null}>
+                        <Selection />
+                      </React.Suspense>
+                    )}
                     <ListMusic size={19} />
                     {tr("Очередь ")}
                   </button>
@@ -1307,17 +1014,7 @@ function App() {
                   <div className="queue-scroll">
                     {rows.length > 0 && (
                       <VirtualRows key={query + fav} items={rows}>
-                        {(t) => (
-                          <Row
-                            key={t.id}
-                            item={t}
-                            active={t === track}
-                            choose={() => choose(t)}
-                            addTo={() => openSheet(t)}
-                            edit={() => editTrack(t.id)}
-                            remove={() => remove(t)}
-                          />
-                        )}
+                        {renderQueueRow}
                       </VirtualRows>
                     )}
                     {!rows.length && (
@@ -1337,7 +1034,15 @@ function App() {
                 <React.Suspense fallback={null}>
                   <Lyrics
                     key={track.id}
-                    {...{ track, seek, local, retry, audio, playing, offset }}
+                    {...{
+                      track,
+                      seek,
+                      local,
+                      retry,
+                      audio,
+                      playing,
+                      offset: lyricOffset(offset, profiles.profile),
+                    }}
                     time={track.file && playing ? 0 : time}
                     remember={rememberLyrics}
                     manual={manual}
@@ -1381,67 +1086,7 @@ function App() {
           </button>
         </>
       )}
-      <dialog ref={about} className="about" aria-labelledby="about-title">
-        <div className="flex items-center justify-between">
-          <h2 id="about-title">{tr("О приложении")}</h2>
-          <Icon
-            icon={X}
-            label={tr("Закрыть")}
-            onClick={() => about.current.close()}
-          />
-        </div>
-        <div className="about-brand">
-          <AudioLines size={42} strokeWidth={2.5} />
-          <div>
-            <strong>Melo</strong>
-            <p>
-              {tr("Версия ")}
-              {version} ·{" "}
-              {windowsDesktop ? "Windows x64" : desktop ? tr("ПК") : tr("Веб")}
-            </p>
-          </div>
-        </div>
-        <h3>
-          {tr("Что нового в ")}
-          {version}
-        </h3>
-        <ul>
-          <li>{tr("Четыре языка интерфейса, светлая и тёмная темы.")}</li>
-          <li>
-            {tr(
-              "Меняйте язык и оформление в настройках без остановки музыки. ",
-            )}
-          </li>
-        </ul>
-        {windowsDesktop && (
-          <div className="about-actions">
-            {onlineUpdates && (
-              <button
-                className="pill"
-                disabled={!!updating}
-                onClick={() => {
-                  about.current.close();
-                  runUpdate(false);
-                }}
-              >
-                <RefreshCw size={18} />
-                {tr(" Проверить обновления ")}
-              </button>
-            )}
-            <button
-              className="pill"
-              disabled={!!updating}
-              onClick={() => {
-                about.current.close();
-                runUpdate(true);
-              }}
-            >
-              <FolderOpen size={18} />
-              {tr(" Обновить из файла ")}
-            </button>
-          </div>
-        )}
-      </dialog>
+      <About {...{ about, updating, onlineUpdates, runUpdate }} />
       {sheet && (
         <Sheet title={tr("Добавить в плейлист")} close={closeSheet}>
           <LibraryView

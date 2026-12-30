@@ -85,3 +85,26 @@ export function windowRange(count, top, height, size = 72) {
   const start = Math.max(0, Math.min(count, Math.floor(top / size)) - 5);
   return [start, Math.min(count, Math.ceil((top + height) / size) + 5)];
 }
+
+// Tracks are immutable snapshots. A metadata edit automatically gets a new cache entry.
+const searchable = new WeakMap();
+export function filterTracks(tracks, query, favorites = false) {
+  const needle = query.trim().toLowerCase();
+  if (!needle && !favorites) return tracks;
+  return tracks.filter((track) => {
+    if (favorites && !track.favorite) return false;
+    if (!needle) return true;
+    let key = searchable.get(track);
+    if (key === undefined) {
+      key = [track.title, track.artist, track.album].join(" ").toLowerCase();
+      searchable.set(track, key);
+    }
+    return key.includes(needle);
+  });
+}
+const indices = new WeakMap();
+export function trackIndex(tracks) {
+  if (!indices.has(tracks))
+    indices.set(tracks, new Map(tracks.map((t) => [t.id, t])));
+  return indices.get(tracks);
+}

@@ -1,6 +1,9 @@
 // Opt-in WebView2 integration test. Uses a separate app identifier and silent WAV.
 #[path = "../src/library.rs"]
 mod library;
+#[cfg(windows)]
+#[path = "../src/output.rs"]
+mod output;
 use tauri::{Manager, webview::PageLoadEvent};
 use tauri_plugin_store::StoreExt;
 
@@ -19,6 +22,8 @@ fn main() {
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
         .invoke_handler(tauri::generate_handler![
+            #[cfg(windows)]
+            output::audio_output,
             library::restore_sources,
             library::import_audio,
             library::forget_audio,
@@ -27,6 +32,8 @@ fn main() {
             finish
         ])
         .setup(|app| {
+            #[cfg(windows)]
+            output::setup(app.handle());
             library::setup(app.handle()).map_err(std::io::Error::other)?;
             let root = app.path().app_local_data_dir()?.join("fixture");
             std::fs::create_dir_all(&root)?;
