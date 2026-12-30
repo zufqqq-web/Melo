@@ -1,7 +1,8 @@
 [package]
 name = "melo"
-version = "1.8.0"
+version = "2.0.0"
 description = "Melo local music player"
+license = "GPL-3.0-only"
 edition = "2024"
 rust-version = "1.94"
 

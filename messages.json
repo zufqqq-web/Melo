@@ -1,4 +1,84 @@
 {
+  "Воспроизведение": [
+    "Playback",
+    "Ijro",
+    "Ойнату"
+  ],
+  "Нормализация громкости": [
+    "Volume normalization",
+    "Ovoz balandligini tenglashtirish",
+    "Дыбыс деңгейін теңестіру"
+  ],
+  "Выключено": [
+    "Off",
+    "O‘chiq",
+    "Өшірулі"
+  ],
+  "ReplayGain по треку": [
+    "ReplayGain by track",
+    "Trek bo‘yicha ReplayGain",
+    "Трек бойынша ReplayGain"
+  ],
+  "ReplayGain по альбому": [
+    "ReplayGain by album",
+    "Albom bo‘yicha ReplayGain",
+    "Альбом бойынша ReplayGain"
+  ],
+  "ReplayGain или RMS": [
+    "ReplayGain or RMS",
+    "ReplayGain yoki RMS",
+    "ReplayGain немесе RMS"
+  ],
+  "Без тегов режим RMS выравнивает громкость по среднему уровню сигнала. Для чтения тегов старых треков обновите папки.": [
+    "Without tags, RMS mode uses the average signal level. Refresh folders to read tags for existing tracks.",
+    "Teglar bo‘lmasa, RMS signalning o‘rtacha darajasini ishlatadi. Eski teglarni o‘qish uchun papkalarni yangilang.",
+    "Тегтер болмаса, RMS сигналдың орташа деңгейін қолданады. Бұрынғы тегтерді оқу үшін қалталарды жаңартыңыз."
+  ],
+  "Без пауз (Gapless)": [
+    "Gapless playback",
+    "Tanaffussiz ijro",
+    "Үзіліссіз ойнату"
+  ],
+  "Gapless отключает плавный переход и применяется с начала следующего воспроизведения. Если декодирование не успевает или файл слишком большой, возможна пауза.": [
+    "Gapless turns off crossfade and takes effect on the next playback start. Large files or late decoding may cause a pause.",
+    "Gapless silliq o‘tishni o‘chiradi va keyingi ijrodan ishlaydi. Katta fayllarda yoki dekodlash kechiksa tanaffus bo‘lishi mumkin.",
+    "Gapless біртіндеп ауысуды өшіреді және келесі ойнатудан басталады. Үлкен файлдарда немесе декодтау кешіксе, үзіліс болуы мүмкін."
+  ],
+  "ReplayGain, нормализация RMS и воспроизведение без пауз.": [
+    "ReplayGain, RMS normalization and gapless playback.",
+    "ReplayGain, RMS va tanaffussiz ijro.",
+    "ReplayGain, RMS және үзіліссіз ойнату."
+  ],
+  "Документы": [
+    "Documents",
+    "Hujjatlar",
+    "Құжаттар"
+  ],
+  "Условия использования": [
+    "Terms of Use",
+    "Foydalanish shartlari",
+    "Пайдалану шарттары"
+  ],
+  "Политика конфиденциальности": [
+    "Privacy Policy",
+    "Maxfiylik siyosati",
+    "Құпиялық саясаты"
+  ],
+  "Скопировать ссылку": [
+    "Copy link",
+    "Havolani nusxalash",
+    "Сілтемені көшіру"
+  ],
+  "Ссылка скопирована": [
+    "Link copied",
+    "Havola nusxalandi",
+    "Сілтеме көшірілді"
+  ],
+  "Плеер можно изменять и распространять по GNU GPL версии 3. Гарантии ограничены условиями лицензии и применимым законом.": [
+    "You may modify and redistribute the player under GNU GPL version 3. Warranty limitations are subject to the license and applicable law.",
+    "Pleyerni GNU GPL 3-versiyasi asosida o‘zgartirish va tarqatish mumkin. Kafolatlar litsenziya va amaldagi qonun bilan cheklangan.",
+    "Ойнатқышты GNU GPL 3-нұсқасы бойынша өзгертуге және таратуға болады. Кепілдіктер лицензия мен қолданыстағы заңға сәйкес шектеледі."
+  ],
   "Учёт времени по дням ещё не начался": [
     "Daily time tracking hasn’t started yet",
     "Kunlik vaqt hisobi hali boshlanmagan",

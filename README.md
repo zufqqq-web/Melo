@@ -42,7 +42,7 @@ To change a track's theme, open the library, select the pencil icon next to a tr
 ### Melo 1.5.0
 
 - Apply a saved light or dark theme, one of five palettes or colors derived from a track's cover art.
-- Adjust crossfade from 0 to 10 seconds using the control beneath the equalizer. At zero, Melo preloads the following song and does not overlap playback.
+- In **Settings → Playback**, choose crossfade (0–10 seconds) or Gapless. Gapless schedules decoded tracks on a shared audio clock. Large files and late decoding fall back to ordinary transitions. Choose ReplayGain by track or album, or use ReplayGain with local RMS analysis for untagged tracks. Refresh folders to read existing tags.
 - The release introduces a selectable history of up to three recent library recovery snapshots in the current profile. Local snapshots are not an independent backup of your music files.
 
 See the [release history](https://github.com/zufqqq-web/Melo/releases) for full notes.
@@ -90,7 +90,15 @@ The web version and native Windows app use separate library storage. Use collect
 - [Desktop setup, library storage and updates](DESKTOP.md)
 - [Preparing and publishing signed updates](OTA.md)
 
+## License
+
+The original source code of the Melo player is licensed under the [GNU General Public License, version 3 only](LICENSE) (`GPL-3.0-only`). You may use, modify and redistribute it under that license. The player comes without warranty to the extent permitted by law.
+
+This grant covers the player, excluding the separate promotional website and its web demo (`site/`). Third-party components, fonts and artwork retain their own terms. The license grants no rights to music, lyrics or other media opened in Melo.
+
 ## Feedback
 
 Melo is actively being developed. If something is not working as expected, [open an issue](https://github.com/zufqqq-web/Melo/issues) with your Melo version, Windows version and steps to reproduce. Avoid including personal file paths or your private music library in public reports.
 
+
+[Terms of Use](https://melo.marshub.uz/terms/?lang=en) · [Privacy Policy](https://melo.marshub.uz/privacy/?lang=en) · [Player License](https://melo.marshub.uz/license/?lang=en)

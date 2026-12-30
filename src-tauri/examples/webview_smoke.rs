@@ -25,7 +25,7 @@ fn phase(name: String) {
 
 fn main() {
     let mut context = tauri::generate_context!();
-    context.config_mut().identifier = "app.melo.smoketest".into();
+    context.config_mut().identifier = "app.melo.smoketest.audio2".into();
     context.config_mut().app.windows[0].visible = std::env::var_os("MELO_SNOW_TEST").is_some();
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())

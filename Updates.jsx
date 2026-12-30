@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { AudioLines, X, RefreshCw, FolderOpen } from "lucide-react";
 import { version } from "./package.json";
+import playerLicense from "./LICENSE?raw";
 import { desktop, windowsDesktop, updateMelo } from "./desktop";
 import { Icon } from "./PlayerParts";
 import { tr } from "./i18n";
@@ -68,8 +69,18 @@ export function About({ about, updating, onlineUpdates, runUpdate }) {
         {version}
       </h3>
       <ul>
-        <li>{tr("Новый стиль Liquid Glass и профили аудиоустройств.")}</li>
+        <li>{tr("ReplayGain, нормализация RMS и воспроизведение без пауз.")}</li>
       </ul>
+      <details className="player-license">
+        <summary>GNU GPL v3.0 · GPL-3.0-only</summary>
+        <p>© Melo · zufqqq-web</p>
+        <p>
+          {tr(
+            "Плеер можно изменять и распространять по GNU GPL версии 3. Гарантии ограничены условиями лицензии и применимым законом.",
+          )}
+        </p>
+        <pre tabIndex={0}>{playerLicense}</pre>
+      </details>
       {windowsDesktop && (
         <div className="about-actions">
           {onlineUpdates && (

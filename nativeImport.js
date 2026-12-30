@@ -23,6 +23,7 @@ export async function scanLibrary(
         return {
           ...old,
           file: item.file,
+          replayGain: item.replayGain,
           duration: item.duration || old.duration,
           ...(!old.edited
             ? {

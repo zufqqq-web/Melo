@@ -519,6 +519,50 @@
         "value",
       ).set.call(slider, "0");
       slider.dispatchEvent(new Event("input", { bubbles: true }));
+      await delay(150);
+      const starts = [];
+      const originalStart = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (when, offset, ...rest) {
+        starts.push({
+          when,
+          offset,
+          frames: this.buffer.length,
+          rate: this.context.sampleRate,
+        });
+        return originalStart.call(this, when, offset, ...rest);
+      };
+      const mode = el(".audio-settings select");
+      mode.value = "auto";
+      mode.dispatchEvent(new Event("change", { bubbles: true }));
+      await click(".audio-settings [role=switch]");
+      previous.currentTime = 18.5;
+      await delay(150);
+      await click(".now .play");
+      await find(() => starts.length >= 2);
+      AudioBufferSourceNode.prototype.start = originalStart;
+      const [first, second] = starts;
+      result.gaplessFrameError = Math.abs(
+        (second.when - first.when + first.offset) * first.rate - first.frames,
+      );
+      if (result.gaplessFrameError > 0.001) throw Error("PCM scheduling error");
+      await find(() =>
+        JSON.parse(localStorage.getItem("melo.queue")).current.includes(
+          "Якорь",
+        ),
+      );
+      await click(".now .play");
+      await click(".audio-settings [role=switch]");
+      await click('.now [title="Предыдущий"]');
+      const restoredTrack = await find(() =>
+        Array.from(document.querySelectorAll("audio")).find(
+          (item) =>
+            !item.paused && decodeURIComponent(item.src).includes("Проверка"),
+        ),
+      );
+      restoredTrack.pause();
+      restoredTrack.currentTime = 0;
+      mode.value = "off";
+      mode.dispatchEvent(new Event("change", { bubbles: true }));
       await changeLocale("en", "Settings");
       await click('[data-scheme-choice="light"]');
       await find(

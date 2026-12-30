@@ -83,6 +83,12 @@ export async function readTrack(file) {
     artist: common.artist || artist,
     album: common.album,
     duration: format.duration || 0,
+    replayGain: {
+      trackGain: common.replayGainTrackGain?.dB,
+      trackPeak: common.replayGainTrackPeak?.ratio,
+      albumGain: common.replayGainAlbumGain?.dB,
+      albumPeak: common.replayGainAlbumPeak?.ratio,
+    },
     cover: pic && new Blob([pic.data], { type: pic.format }),
   };
 }

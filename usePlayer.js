@@ -75,6 +75,7 @@ export function useListening(audio, track, notify) {
       seeking: reset,
       seeked: sample,
       ended,
+      cycle: ended,
     };
     for (const [name, fn] of Object.entries(events))
       a.addEventListener(name, fn);
@@ -94,9 +95,9 @@ export function useEqualizer(audio, notify, visualize, { profile, update }) {
   const [base, store] = useStored("eq", flat, notify);
   const values = profile?.eq ?? base;
   const graph = useRef(null);
-  function apply(next) {
+  function apply(next, force = false) {
     try {
-      if (!graph.current && (visualize || next.some(Boolean)))
+      if (!graph.current && (force || visualize || next.some(Boolean)))
         graph.current = equalizer(audio.current);
       if (!graph.current) return true;
       graph.current.set(next);
@@ -119,7 +120,7 @@ export function useEqualizer(audio, notify, visualize, { profile, update }) {
       if (profile) update({ ...profile, eq: next });
       else store(next);
     },
-    () => apply(values),
+    (force = false) => apply(values, force),
     graph,
     base,
   ];

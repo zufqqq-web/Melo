@@ -423,6 +423,10 @@ function App() {
           activate,
           notify,
         }}
+        graph={graph}
+        gapless={!!design.gapless && !design.fade}
+        loopOne={repeat === 2 || (repeat === 1 && q.order.length === 1)}
+        normalization={design.normalization || "off"}
         fade={design.fade || 0}
         ended={() => step(1, true)}
       />

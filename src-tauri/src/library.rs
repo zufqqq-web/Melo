@@ -93,6 +93,34 @@ struct DiskFile {
     #[serde(rename = "type")]
     mime: String,
 }
+#[derive(Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+struct ReplayGain {
+    track_gain: Option<f64>,
+    track_peak: Option<f64>,
+    album_gain: Option<f64>,
+    album_peak: Option<f64>,
+}
+
+impl ReplayGain {
+    fn read(tag: &lofty::tag::Tag) -> Self {
+        let number = |key| {
+            let text = tag.get_string(&key)?.trim().to_ascii_lowercase();
+            text.trim_end_matches("db")
+                .trim()
+                .parse::<f64>()
+                .ok()
+                .filter(|v| v.is_finite())
+        };
+        Self {
+            track_gain: number(ItemKey::ReplayGainTrackGain),
+            track_peak: number(ItemKey::ReplayGainTrackPeak),
+            album_gain: number(ItemKey::ReplayGainAlbumGain),
+            album_peak: number(ItemKey::ReplayGainAlbumPeak),
+        }
+    }
+}
+
 #[derive(Serialize, Debug)]
 pub struct Track {
     file: DiskFile,
@@ -100,6 +128,8 @@ pub struct Track {
     artist: String,
     album: String,
     duration: f64,
+    #[serde(rename = "replayGain")]
+    replay_gain: ReplayGain,
     cover: Option<DiskFile>,
     lrc: Option<String>,
 }
@@ -248,12 +278,14 @@ impl Index {
             artist: artist.to_owned(),
             album: String::new(),
             duration: 0.,
+            replay_gain: ReplayGain::default(),
             cover: self.artwork(path, dir),
             lrc,
         };
         if let Ok(parsed) = Probe::open(path).and_then(|p| p.read()) {
             track.duration = parsed.properties().duration().as_secs_f64();
             if let Some(tag) = parsed.primary_tag().or_else(|| parsed.first_tag()) {
+                track.replay_gain = ReplayGain::read(tag);
                 if let Some(t) = tag.title() {
                     track.title = t.into_owned()
                 }
@@ -411,11 +443,7 @@ pub fn load_preferences(app: AppHandle) -> Result<Option<Preferences>> {
 }
 
 #[tauri::command]
-pub fn save_preferences(
-    app: AppHandle,
-    settings: Preferences,
-    flush: Option<bool>,
-) -> Result<()> {
+pub fn save_preferences(app: AppHandle, settings: Preferences, flush: Option<bool>) -> Result<()> {
     if !(0.0..=1.0).contains(&settings.volume) || settings.repeat > 2 {
         return Err("Invalid playback preferences".into());
     }
@@ -430,6 +458,20 @@ pub fn save_preferences(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn replay_gain_tags() {
+        let mut tag = lofty::tag::Tag::new(lofty::tag::TagType::VorbisComments);
+        tag.insert_text(ItemKey::ReplayGainTrackGain, " -6.8 dB ".into());
+        tag.insert_text(ItemKey::ReplayGainAlbumGain, "+2.0 DB".into());
+        tag.insert_text(ItemKey::ReplayGainTrackPeak, "0.975".into());
+        tag.insert_text(ItemKey::ReplayGainAlbumPeak, "NaN".into());
+        let fields = serde_json::to_value(ReplayGain::read(&tag)).unwrap();
+        assert_eq!(fields["trackGain"], -6.8);
+        assert_eq!(fields["trackPeak"], 0.975);
+        assert_eq!(fields["albumGain"], 2.0);
+        assert!(fields["albumPeak"].is_null());
+    }
+
     #[test]
     fn recursive_audio_sidecars_and_metadata() {
         let root = std::env::temp_dir().join(format!("melo-test-{}", std::process::id()));

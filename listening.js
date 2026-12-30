@@ -25,9 +25,16 @@ export function equalizer(media) {
   filters
     .reduce((node, filter) => node.connect(filter), trim)
     .connect(context.destination);
-  for (const element of [media].flat())
-    context.createMediaElementSource(element).connect(trim);
+  const inputs = new Map();
+  for (const element of [media].flat()) {
+    const input = context.createGain();
+    context.createMediaElementSource(element).connect(input);
+    input.connect(trim);
+    inputs.set(element, input);
+  }
   return {
+    context,
+    input: (element) => inputs.get(element),
     resume: () => context.resume(),
     spectrum() {
       const analyser = context.createAnalyser();

@@ -87,6 +87,8 @@ export function useImport({
           ...(await readTrack(file)),
           order: Date.now() + i,
         };
+        if (!t.replayGain)
+          t = { ...t, replayGain: (await readTrack(file)).replayGain };
         const picture = findCover(file);
         if (picture && !t.edited) t = { ...t, cover: picture };
         const sidecar =

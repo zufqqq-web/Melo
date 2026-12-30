@@ -1,3 +1,4 @@
+import { LegalSettings } from "./LegalSettings";
 import { Discord } from "./Discord";
 import { trackIndex } from "./libraryState.js";
 import { tr, languages } from "./i18n.js";
@@ -252,6 +253,49 @@ function Preferences({
         <h2>{tr("Эквалайзер")}</h2>
         {windowsDesktop && <DeviceProfiles profiles={profiles} eq={eq} />}
         <Equalizer values={eq} set={setEq} />
+      </section>
+      <section className="interface-settings audio-settings">
+        <h3>{tr("Воспроизведение")}</h3>
+        <label>
+          {tr("Нормализация громкости")}
+          <select
+            aria-label={tr("Нормализация громкости")}
+            value={design.normalization || "off"}
+            onChange={(e) =>
+              setDesign({ ...design, normalization: e.target.value })
+            }
+          >
+            <option value="off">{tr("Выключено")}</option>
+            <option value="track">{tr("ReplayGain по треку")}</option>
+            <option value="album">{tr("ReplayGain по альбому")}</option>
+            <option value="auto">{tr("ReplayGain или RMS")}</option>
+          </select>
+        </label>
+        <small>
+          {tr(
+            "Без тегов режим RMS выравнивает громкость по среднему уровню сигнала. Для чтения тегов старых треков обновите папки.",
+          )}
+        </small>
+        <button
+          className="spectrum-toggle"
+          role="switch"
+          aria-checked={!!design.gapless && !design.fade}
+          onClick={() =>
+            setDesign({
+              ...design,
+              gapless: !design.gapless || !!design.fade,
+              fade: 0,
+            })
+          }
+        >
+          {tr("Без пауз (Gapless)")}
+          <span aria-hidden="true" />
+        </button>
+        <small>
+          {tr(
+            "Gapless отключает плавный переход и применяется с начала следующего воспроизведения. Если декодирование не успевает или файл слишком большой, возможна пауза.",
+          )}
+        </small>
         <label className="fade-control">
           {tr("Плавный переход")} · {design.fade || 0} {tr("сек.")}
           <input
@@ -261,7 +305,11 @@ function Preferences({
             step="1"
             value={design.fade || 0}
             onChange={(e) =>
-              setDesign({ ...design, fade: Number(e.target.value) })
+              setDesign({
+                ...design,
+                gapless: false,
+                fade: Number(e.target.value),
+              })
             }
           />
         </label>
@@ -305,6 +353,7 @@ function Preferences({
           )}
         </div>
       </section>
+      <LegalSettings locale={locale} />
     </div>
   );
 }

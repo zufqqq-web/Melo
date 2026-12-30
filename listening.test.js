@@ -50,9 +50,12 @@ test("equalizer routes the media through each band and restores unity gain", () 
       }
     };
     const graph = equalizer(source);
-    const [trim, ...filters] = nodes;
-    assert.equal(source.next, trim);
-    nodes.forEach((node, i) => assert.equal(node.next, nodes[i + 1] || output));
+    const [trim, ...filters] = nodes.slice(0, -1);
+    assert.equal(source.next, graph.input(source));
+    assert.equal(source.next.next, trim);
+    [trim, ...filters].forEach((node, i, chain) =>
+      assert.equal(node.next, chain[i + 1] || output),
+    );
     assert.deepEqual(
       filters.map((f) => f.frequency.value),
       bands,

@@ -241,3 +241,25 @@
     display: none;
   }
 }
+
+.preferences .audio-settings {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 24px;
+  justify-items: stretch;
+}
+.audio-settings label {
+  justify-content: space-between;
+}
+.audio-settings small {
+  font-weight: 400;
+  color: var(--secondary);
+}
+.audio-settings .spectrum-toggle,
+.audio-settings .fade-control {
+  margin: 8px 0 0;
+}
+.audio-settings .fade-control {
+  display: grid;
+}
