@@ -1,3 +1,6 @@
+#[cfg(windows)]
+#[path = "../src/discord.rs"]
+mod discord;
 // Opt-in WebView2 integration test. Uses a separate app identifier and silent WAV.
 #[path = "../src/library.rs"]
 mod library;
@@ -10,6 +13,8 @@ use tauri_plugin_store::StoreExt;
 #[tauri::command]
 fn finish(app: tauri::AppHandle, result: serde_json::Value) {
     println!("MELO_SMOKE {result}");
+    #[cfg(windows)]
+    discord::shutdown(&app.state::<discord::Discord>());
     app.exit(if result["ok"] == true { 0 } else { 1 });
 }
 
@@ -29,6 +34,8 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(windows)]
             output::audio_output,
+            #[cfg(windows)]
+            discord::discord_presence,
             library::restore_sources,
             library::import_audio,
             library::forget_audio,
@@ -39,7 +46,10 @@ fn main() {
         ])
         .setup(|app| {
             #[cfg(windows)]
-            output::setup(app.handle());
+            {
+                app.manage(discord::Discord::default());
+                output::setup(app.handle());
+            }
             library::setup(app.handle()).map_err(std::io::Error::other)?;
             let root = app.path().app_local_data_dir()?.join("fixture");
             std::fs::create_dir_all(&root)?;

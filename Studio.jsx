@@ -1,3 +1,4 @@
+import { publicArt } from "./presence";
 import { TrackTheme } from "./TrackThemes";
 import { tr } from "./i18n.js";
 import { mediaUrl, releaseUrl, isDiskFile } from "./desktop";
@@ -120,6 +121,7 @@ export default function Studio({
     title: track.title,
     artist: track.artist || "",
     album: track.album || "",
+    discordImage: track.discordImage || "",
     cover: track.cover,
     favorite: !!track.favorite,
     readingMode: track.readingMode || "auto",
@@ -200,6 +202,11 @@ export default function Studio({
   async function submit(e) {
     e.preventDefault();
     if (busy) return;
+    if (draft.discordImage && !publicArt(draft.discordImage)) {
+      show("info");
+      fail(tr("Укажите ссылку HTTPS."));
+      return;
+    }
     if (!draft.title.trim()) {
       show("info");
       fail(tr("Укажите название трека."));
@@ -330,12 +337,15 @@ export default function Studio({
                     title: tr("Название"),
                     artist: tr("Исполнитель"),
                     album: tr("Альбом"),
+                    discordImage: tr(
+                      "Обложка Discord · публичная ссылка HTTPS",
+                    ),
                   }).map(([key, label]) => (
                     <label key={key}>
                       {label}
                       <input
                         value={draft[key]}
-                        maxLength={300}
+                        maxLength={key === "discordImage" ? 256 : 300}
                         onChange={(e) => update({ [key]: e.target.value })}
                       />
                     </label>

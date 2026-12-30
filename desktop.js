@@ -51,11 +51,13 @@ export async function importNative(source, receive) {
   return summary;
 }
 
-export async function saveArchive(url, filename) {
+export async function saveArchive(url, filename, extension = "zip") {
   const { save } = await import("@tauri-apps/plugin-dialog");
   const path = await save({
     defaultPath: filename,
-    filters: [{ name: "Melo ZIP", extensions: ["zip"] }],
+    filters: [
+      { name: "Melo " + extension.toUpperCase(), extensions: [extension] },
+    ],
   });
   if (!path) return false;
   const { writeFile } = await import("@tauri-apps/plugin-fs");

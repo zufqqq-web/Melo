@@ -1,4 +1,129 @@
 {
+  "Учёт времени по дням ещё не начался": [
+    "Daily time tracking hasn’t started yet",
+    "Kunlik vaqt hisobi hali boshlanmagan",
+    "Уақытты күн бойынша есептеу әлі басталмады"
+  ],
+  "Учёт времени по дням с": [
+    "Daily time tracking since",
+    "Kunlik vaqt hisobi boshlangan sana",
+    "Күнделікті есеп басталған күн"
+  ],
+  "Показывать трек, исполнителя и прогресс в Discord. На паузе статус скрывается.": [
+    "Show the track, artist and progress in Discord. Pausing hides your status.",
+    "Discord’da trek, ijrochi va ijro vaqtini ko‘rsatish. Pauzada holat yashiriladi.",
+    "Discord-та тректі, орындаушыны және ойнату барысын көрсету. Кідірісте күй жасырылады."
+  ],
+  "Подключено": [
+    "Connected",
+    "Ulandi",
+    "Қосылды"
+  ],
+  "Ожидаем Discord": [
+    "Waiting for Discord",
+    "Discord kutilmoqda",
+    "Discord күтілуде"
+  ],
+  "Ожидаем воспроизведения": [
+    "Waiting for playback",
+    "Ijro kutilmoqda",
+    "Ойнату күтілуде"
+  ],
+  "Любимые треки": [
+    "Favorite tracks",
+    "Sevimli treklar",
+    "Сүйікті тректер"
+  ],
+  "Недостаточно данных для этой подборки": [
+    "Not enough data for this mix",
+    "Bu to‘plam uchun ma’lumot yetarli emas",
+    "Бұл жинаққа дерек жеткіліксіз"
+  ],
+  "Умный плейлист": [
+    "Smart playlist",
+    "Aqlli pleylist",
+    "Ақылды ойнату тізімі"
+  ],
+  "Неделя": [
+    "Week",
+    "Hafta",
+    "Апта"
+  ],
+  "Месяц": [
+    "Month",
+    "Oy",
+    "Ай"
+  ],
+  "Год": [
+    "Year",
+    "Yil",
+    "Жыл"
+  ],
+  "Всё время": [
+    "All time",
+    "Barcha vaqt",
+    "Барлық уақыт"
+  ],
+  "Самые прослушиваемые": [
+    "Most played",
+    "Eng ko‘p tinglangan",
+    "Ең көп тыңдалған"
+  ],
+  "Недавно добавленные": [
+    "Recently added",
+    "Yaqinda qo‘shilgan",
+    "Жақында қосылған"
+  ],
+  "Давно не слушали": [
+    "Long time no listen",
+    "Anchadan beri tinglanmagan",
+    "Көптен тыңдалмаған"
+  ],
+  "От 30 дней": [
+    "30+ days",
+    "30 kundan ortiq",
+    "30 күннен астам"
+  ],
+  "Укажите ссылку HTTPS.": [
+    "Enter an HTTPS URL.",
+    "HTTPS havolasini kiriting.",
+    "HTTPS сілтемесін енгізіңіз."
+  ],
+  "Обложка Discord · публичная ссылка HTTPS": [
+    "Discord artwork · public HTTPS URL",
+    "Discord muqovasi · ochiq HTTPS havolasi",
+    "Discord мұқабасы · ашық HTTPS сілтемесі"
+  ],
+  "Не удалось сохранить PNG": [
+    "Could not save PNG",
+    "PNG saqlanmadi",
+    "PNG сақталмады"
+  ],
+  "Топ треков": [
+    "Top tracks",
+    "Top treklar",
+    "Үздік тректер"
+  ],
+  "Топ исполнителей": [
+    "Top artists",
+    "Top ijrochilar",
+    "Үздік орындаушылар"
+  ],
+  "Топ альбомов": [
+    "Top albums",
+    "Top albomlar",
+    "Үздік альбомдар"
+  ],
+  "Нет данных": [
+    "No data",
+    "Ma’lumot yo‘q",
+    "Дерек жоқ"
+  ],
+  "Неполная история · время учтено частично": [
+    "Partial history · some listening time is missing",
+    "Tarix to‘liq emas · vaqt qisman hisoblangan",
+    "Тарих толық емес · уақыт ішінара есептелді"
+  ],
   "Падающий снег": [
     "Falling snow",
     "Yog‘ayotgan qor",

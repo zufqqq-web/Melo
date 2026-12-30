@@ -1,0 +1,95 @@
+.wrapped-launch,
+.wrap-top,
+.wrap-bottom,
+.wrap-slide,
+.smart-period,
+.wrap-dots {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.wrapped-launch {
+  width: 100%;
+  background: linear-gradient(
+    110deg,
+    var(--accent),
+    color-mix(in srgb, var(--accent) 74%, white)
+  );
+  color: var(--on-accent);
+  border-radius: var(--radius-panel);
+  padding: 18px 24px;
+  font-weight: 750;
+  font-size: 23px;
+  letter-spacing: -0.04em;
+  margin-bottom: 16px;
+}
+.wrapped-launch svg:last-child {
+  margin-left: auto;
+}
+dialog.wrapped {
+  margin: auto;
+  border: 0;
+  padding: 20px 24px;
+  border-radius: 32px;
+  background: var(--surface);
+  color: var(--ink);
+  width: min(94vw, 680px);
+  max-height: 96vh;
+  box-shadow: 0 24px 95px #0005;
+}
+.wrapped::backdrop {
+  background: #08061099;
+  backdrop-filter: blur(14px);
+}
+[data-theme="glass"] dialog.wrapped {
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
+  backdrop-filter: blur(36px);
+  border: 1px solid #ffffff40;
+}
+.wrap-top,
+.wrap-bottom,
+.wrap-slide {
+  justify-content: space-between;
+}
+.wrap-slide {
+  margin: 16px 0;
+}
+.wrap-slide canvas {
+  width: min(54vw, calc((94vh - 172px) * 0.8), 500px);
+  border-radius: 24px;
+  animation: bloom 0.38s ease-out;
+  cursor: pointer;
+  box-shadow: 0 10px 35px #0002;
+}
+.wrap-dots button {
+  width: 28px;
+  height: 7px;
+  border-radius: 12px;
+  background: currentColor;
+  opacity: 0.26;
+}
+.wrap-dots button[aria-pressed="true"] {
+  background: var(--accent);
+  opacity: 1;
+}
+.wrap-empty {
+  padding: 80px 12px;
+  text-align: center;
+}
+.smart-period {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.periods .pill {
+  padding: 0 14px;
+  height: 38px;
+  font-size: 14px;
+}
+.discord-settings small {
+  display: block;
+  margin: 12px 0;
+  color: var(--secondary);
+}
+.discord-settings .spectrum-toggle {
+  margin-top: 0;
+}

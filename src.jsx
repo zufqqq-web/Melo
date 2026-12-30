@@ -1,3 +1,4 @@
+import { useDiscord } from "./Discord";
 import { Transport } from "./Transport";
 import { Visuals, useDesign } from "./Visuals";
 import { usePlayback } from "./usePlayback";
@@ -198,6 +199,7 @@ function App() {
     notify,
   });
   useSession(audio, q, writable, notify);
+  const discord = useDiscord(audio, track, playing, notify);
   const updateQueue = useCurrentCallback(edit);
   useEffect(() => {
     if (!restored || q.custom || tracks.length === q.order.length) return;
@@ -534,6 +536,7 @@ function App() {
             open,
             folders,
             onlineUpdates,
+            discord,
             windowsDesktop,
             runUpdate,
             updating,

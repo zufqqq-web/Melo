@@ -209,6 +209,15 @@
         getComputedStyle(el(".now")).backdropFilter.includes("melo-lens-bar"),
     );
     const invoke = window.__TAURI_INTERNALS__.invoke;
+    const rpc = await find(() => el(".discord-settings button"));
+    if (rpc.getAttribute("aria-checked") !== "false" || !a.paused)
+      throw Error("Discord default");
+    rpc.click();
+    await find(() => rpc.getAttribute("aria-checked") === "true");
+    await delay(300);
+    rpc.click();
+    await find(() => rpc.getAttribute("aria-checked") === "false");
+    result.rpcSwitch = true;
     const actual = await invoke("audio_output");
     result.outputDetected = !!actual?.id;
     const emitDevice = (payload) =>
@@ -376,10 +385,44 @@
     await find(() => el(".shelf .entry"));
     await button("Статистика");
     await find(() => el(".metrics"));
+    await click(".wrapped-launch");
+    await find(() => el("dialog.wrapped canvas"));
+    for (const period of document.querySelectorAll(
+      ".wrapped .periods button",
+    )) {
+      period.click();
+      await find(() => period.getAttribute("aria-pressed") === "true");
+      await find(() => el(".wrapped canvas"));
+    }
+    for (const page of document.querySelectorAll(".wrap-dots button")) {
+      page.click();
+      await find(() => page.getAttribute("aria-pressed") === "true");
+      const canvas = el(".wrapped canvas");
+      const png = await new Promise((done) => canvas.toBlob(done, "image/png"));
+      if (canvas.width !== 1080 || canvas.height !== 1350 || png.size < 4000)
+        throw Error("PNG");
+    }
+    result.wrapped = true;
+    await click('.wrapped [aria-label="Закрыть"]');
+    await find(() => !el(".wrapped"));
     await button("Альбомы");
     await click(".shelf .entry button");
     await find(() => el(".group-head"));
     await dock("lists");
+    await find(
+      () =>
+        Array.from(document.querySelectorAll(".entry")).filter((e) =>
+          e.innerText.includes("Умный плейлист"),
+        ).length === 4,
+    );
+    await click(".shelf .entry button");
+    await find(
+      () => el(".group-head h3")?.innerText === "Самые прослушиваемые",
+    );
+    if (el('[aria-label="Удалить плейлист"]'))
+      throw Error("editable smart list");
+    await click('.group-head [aria-label="Назад"]');
+    result.smart = true;
     const name = await find(() => el('[aria-label="Название плейлиста"]'));
     Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,

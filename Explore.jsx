@@ -1,3 +1,5 @@
+import { smartGroups } from "./insights";
+import { Period, Wrapped } from "./Wrapped";
 import { trackIndex, filterTracks } from "./libraryState.js";
 import { tr, language } from "./i18n.js";
 import React, { useRef, useEffect, useState, useMemo } from "react";
@@ -241,6 +243,7 @@ function Stats({ log, byId, launch }) {
   ];
   return (
     <>
+      <Wrapped log={log} byId={byId} />
       <div className="metrics">
         {metrics.map(([Icon, value, title]) => (
           <div key={title}>
@@ -308,17 +311,47 @@ function LibraryBrowser({
     [query, search] = useState("");
   const byId = useMemo(() => trackIndex(tracks), [tracks]);
   const playlist = section === "lists";
+  const [period, changePeriod] = useState("month");
+  const [now, refresh] = useState(Date.now);
+  const smart = playlist && !initial;
+  useEffect(() => {
+    if (!smart) return;
+    refresh(Date.now());
+    const timer = setInterval(() => refresh(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, [smart]);
   const groups = useMemo(
     () =>
       playlist
-        ? lists.map((l) => ({
-            ...l,
-            items: l.ids.map((id) => byId.get(id)).filter(Boolean),
-          }))
+        ? [
+            ...(smart
+              ? smartGroups(
+                  tracks,
+                  byId,
+                  log,
+                  period,
+                  Math.max(now, Date.now()),
+                )
+              : []),
+            ...lists.map((l) => ({
+              ...l,
+              items: l.ids.map((id) => byId.get(id)).filter(Boolean),
+            })),
+          ]
         : ["artists", "albums"].includes(section)
           ? groupTracks(tracks, section)
           : [],
-    [tracks, section, lists, byId, language()],
+    [
+      tracks,
+      section,
+      lists,
+      byId,
+      language(),
+      smart,
+      smart ? log : null,
+      period,
+      now,
+    ],
   );
   const group = groups.find((g) => g.key === key);
   const needle = query.toLowerCase().trim();
@@ -411,7 +444,7 @@ function LibraryBrowser({
                   <ArrowLeft />
                 </button>
                 <h3>{group.title}</h3>
-                {playlist && (
+                {playlist && !group.smart && (
                   <>
                     <button
                       className="pill"
@@ -460,6 +493,12 @@ function LibraryBrowser({
                 <button className="pill" onClick={() => ask(false)}>
                   {tr("Отмена ")}
                 </button>
+              </div>
+            )}
+            {smart && (!group || key === "smart:fav") && (
+              <div className="smart-period">
+                <b>{tr("Любимые треки")}</b>
+                <Period value={period} change={changePeriod} />
               </div>
             )}
             {playlist && !group && initial && (
@@ -554,6 +593,7 @@ function LibraryBrowser({
                           onClick={editing ? toggle : () => launch(t, group)}
                         >
                           {playlist &&
+                            !group.smart &&
                             (editing ? (
                               <button
                                 className="icon"
@@ -603,9 +643,11 @@ function LibraryBrowser({
                   <p>
                     {!tracks.length
                       ? tr("Сначала добавь музыку в медиатеку")
-                      : editing || query
-                        ? tr("Треки не найдены")
-                        : tr("Нажми «Изменить», чтобы добавить музыку")}
+                      : group.smart && !query
+                        ? tr("Недостаточно данных для этой подборки")
+                        : editing || query
+                          ? tr("Треки не найдены")
+                          : tr("Нажми «Изменить», чтобы добавить музыку")}
                   </p>
                 )}
               </>
@@ -617,6 +659,7 @@ function LibraryBrowser({
                       key={g.key}
                       title={g.title}
                       caption={
+                        (g.smart ? tr("Умный плейлист") + " · " : "") +
                         (g.subtitle ? g.subtitle + " · " : "") +
                         tr("Треков · ") +
                         g.items.length

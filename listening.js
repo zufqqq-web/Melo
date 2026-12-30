@@ -1,3 +1,4 @@
+import { localDay, trackingStart } from "./insights.js";
 import { trackIndex } from "./libraryState.js";
 import { tr, language } from "./i18n.js";
 export const bands = [60, 150, 400, 1000, 2400, 6000, 12000];
@@ -69,16 +70,55 @@ export function groupTracks(tracks, kind) {
 }
 export const emptyLog = { history: [], totals: {} };
 export function recordListen(log, track, seconds, first, at = Date.now()) {
+  if (!Number.isFinite(seconds) || seconds <= 0) return log;
+  // Carry dated 1.7 plays into the same per-track summaries before the
+  // recent-history ring evicts them. Their durations remain unknown.
+  if (log.legacyCutoff == null && log.history.length) {
+    const totals = { ...log.totals };
+    const history = log.history.map((event) => {
+      const prior = totals[event.id];
+      if (event.timed || !prior) return event;
+      const day = localDay(event.at);
+      const days = { ...prior.days };
+      const [plays, time] = days[day] ?? [0, 0];
+      days[day] = [plays + 1, time, true];
+      totals[event.id] = {
+        ...prior,
+        days,
+        lastAt: Math.max(prior.lastAt ?? 0, event.at),
+      };
+      return { ...event, timed: true };
+    });
+    log = { ...log, totals, history };
+  }
   const old = log.totals[track.id];
-  const entry = { id: track.id, title: track.title, artist: track.artist };
+  const entry = {
+    id: track.id,
+    title: track.title,
+    artist: track.artist,
+    album: track.album,
+  };
+  const today = localDay(at);
+  const days = { ...old?.days };
+  const [plays, time, incomplete] = days[today] ?? [0, 0];
+  if (!days[today])
+    for (const key in days) if (+key < today - 364) delete days[key];
+  days[today] = [plays + Number(first), time + seconds];
+  if (incomplete) days[today].push(true);
   return {
+    durationStartDay: trackingStart(log) ?? today,
+    legacyCutoff:
+      log.legacyCutoff ??
+      (log.history.length >= 500 ? log.history.at(-1).at : 0),
     history: first
-      ? [{ ...entry, at }, ...log.history].slice(0, 500)
+      ? [{ ...entry, at, timed: true }, ...log.history].slice(0, 500)
       : log.history,
     totals: {
       ...log.totals,
       [track.id]: {
         ...entry,
+        days,
+        lastAt: at,
         count: (old?.count || 0) + Number(first),
         seconds: (old?.seconds || 0) + seconds,
       },

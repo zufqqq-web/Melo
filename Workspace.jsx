@@ -1,3 +1,4 @@
+import { Discord } from "./Discord";
 import { trackIndex } from "./libraryState.js";
 import { tr, languages } from "./i18n.js";
 import React, { useMemo } from "react";
@@ -168,6 +169,7 @@ function Preferences({
   refresh,
   about,
   onlineUpdates,
+  discord,
   windowsDesktop,
   runUpdate,
   updating,
@@ -270,6 +272,7 @@ function Preferences({
         </small>
       </section>
       <Backups state={backups} />
+      {windowsDesktop && <Discord state={discord} />}
       <section>
         <h3>{tr("Приложение")}</h3>
         <div className="chips">

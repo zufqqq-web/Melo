@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useState, useRef } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { LogicalSize } from "@tauri-apps/api/dpi";
 import { emptyLog, recordListen, equalizer, flat } from "./listening";
+import { localDay } from "./insights";
 
 export function useStored(name, initial, notify) {
   const key = "melo." + name;
@@ -28,22 +29,29 @@ export function useListening(audio, track, notify) {
     const a = audio.current;
     if (!track.file) return;
     let last = null,
+      pendingAt = null,
       pending = 0,
       first = true;
     function flush() {
-      if (pending < 0.01) return;
+      if (pending <= 0) return;
       const amount = pending,
+        at = pendingAt,
         count = first,
         item = latest.current.id === track.id ? latest.current : track;
       pending = 0;
       first = false;
-      save((old) => recordListen(old, item, amount, count));
+      save((old) => recordListen(old, item, amount, count, at));
     }
     function sample() {
       const pos = a.currentTime;
       if (last !== null && !a.seeking) {
         const delta = pos - last;
-        if (delta > 0 && delta < 5) pending += delta;
+        if (delta > 0 && delta < 5) {
+          const now = Date.now();
+          if (pending && localDay(pendingAt) !== localDay(now)) flush();
+          pendingAt = now;
+          pending += delta;
+        }
       }
       last = a.paused || a.seeking ? null : pos;
       if (pending >= (first ? 1 : 10)) flush();

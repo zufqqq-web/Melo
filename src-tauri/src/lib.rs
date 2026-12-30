@@ -1,3 +1,6 @@
+use tauri::Manager;
+#[cfg(windows)]
+mod discord;
 mod library;
 #[cfg(windows)]
 mod output;
@@ -11,9 +14,18 @@ pub fn run() {
         .plugin(tauri_plugin_fs::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_store::Builder::default().build())
+        .on_window_event(|window, event| {
+            #[cfg(windows)]
+            if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+                discord::shutdown(&window.state::<discord::Discord>());
+            }
+        })
         .setup(|app| {
             #[cfg(windows)]
-            output::setup(app.handle());
+            {
+                app.manage(discord::Discord::default());
+                output::setup(app.handle());
+            }
             library::setup(app.handle()).map_err(std::io::Error::other)?;
             Ok(())
         })
@@ -22,6 +34,8 @@ pub fn run() {
             updates::update_melo,
             #[cfg(windows)]
             output::audio_output,
+            #[cfg(windows)]
+            discord::discord_presence,
             library::restore_sources,
             library::import_audio,
             library::forget_audio,
