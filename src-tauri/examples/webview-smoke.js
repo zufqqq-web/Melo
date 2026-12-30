@@ -203,7 +203,10 @@
     await find(
       () =>
         el(".glass-filter") &&
-        getComputedStyle(el(".dock")).backdropFilter.includes("blur"),
+        getComputedStyle(el(".dock")).backdropFilter.includes(
+          "melo-lens-dock",
+        ) &&
+        getComputedStyle(el(".now")).backdropFilter.includes("melo-lens-bar"),
     );
     const invoke = window.__TAURI_INTERNALS__.invoke;
     const actual = await invoke("audio_output");
@@ -326,7 +329,15 @@
     await find(
       () =>
         el(".glass-selection") &&
-        getComputedStyle(el(".tabs")).backdropFilter.includes("melo-lens"),
+        getComputedStyle(el(".tabs")).backdropFilter.includes(
+          "melo-lens-tabs",
+        ) &&
+        getComputedStyle(el(".controls")).backdropFilter.includes(
+          "melo-lens-transport",
+        ) &&
+        el("#melo-lens-transport feImage")
+          ?.getAttribute("href")
+          ?.startsWith("data:image/png"),
     );
     await click(".tabs button:last-child");
     await find(

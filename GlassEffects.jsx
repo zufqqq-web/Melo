@@ -1,3 +1,4 @@
+import GlassLenses from "./GlassLenses";
 import { useLayoutEffect } from "react";
 import { animate, motion, useReducedMotion } from "motion/react";
 
@@ -86,33 +87,5 @@ export default function GlassEffects({ page, menu, mini, queue }) {
     if (el)
       animate(el, { opacity: [0, 1] }, { duration: reduced ? 0.06 : 0.18 });
   }, [queue, reduced]);
-  return (
-    <svg width="0" height="0" className="glass-filter" aria-hidden="true">
-      <defs>
-        <filter
-          id="melo-lens"
-          x="-5%"
-          y="-10%"
-          width="110%"
-          height="120%"
-          colorInterpolationFilters="sRGB"
-        >
-          <feTurbulence
-            type="fractalNoise"
-            baseFrequency="0.012 0.024"
-            numOctaves="1"
-            seed="7"
-            result="texture"
-          />
-          <feDisplacementMap
-            in="SourceGraphic"
-            in2="texture"
-            scale="7"
-            xChannelSelector="R"
-            yChannelSelector="G"
-          />
-        </filter>
-      </defs>
-    </svg>
-  );
+  return <GlassLenses page={page} mini={mini} menu={menu} />;
 }
