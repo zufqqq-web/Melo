@@ -69,7 +69,7 @@ export function About({ about, updating, onlineUpdates, runUpdate }) {
         {version}
       </h3>
       <ul>
-        <li>{tr("ReplayGain, нормализация RMS и воспроизведение без пауз.")}</li>
+        <li>{tr("Плавная подсветка текста, профили треков, параметрический EQ и таймер сна.")}</li>
       </ul>
       <details className="player-license">
         <summary>GNU GPL v3.0 · GPL-3.0-only</summary>

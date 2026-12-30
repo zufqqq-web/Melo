@@ -1,3 +1,8 @@
+import { ToolDialog, usePlaybackTools } from "./PlaybackTools";
+import { useDesktopLyrics } from "./useDesktopLyrics";
+import { rateFor } from "./experience";
+import { SlidersHorizontal, Paintbrush, Monitor } from "lucide-react";
+import "./experience.css";
 import { useDiscord } from "./Discord";
 import { Transport } from "./Transport";
 import { Visuals, useDesign } from "./Visuals";
@@ -166,6 +171,7 @@ function App() {
     notify,
     visualize,
     profiles,
+    design.peq,
   );
 
   const [mini, toggleMini] = useMini(notify);
@@ -196,6 +202,19 @@ function App() {
     audio,
     glass,
     repeat,
+    notify,
+  });
+  const [toolsOpen, showTools] = useState(false);
+  const tools = usePlaybackTools(track, audio, playing, seek, play);
+  const speed = rateFor(design.speed);
+  const lyricDelay = lyricOffset(offset, profiles.profile, track.id);
+  const desktopLyrics = useDesktopLyrics({
+    track,
+    local,
+    offset: lyricDelay,
+    audio,
+    playing,
+    sweep: design.sweep,
     notify,
   });
   useSession(audio, q, writable, notify);
@@ -392,6 +411,7 @@ function App() {
       }}
     >
       <Visuals
+        light={activeDesign.mode === "light"}
         {...{
           cover,
           glass,
@@ -412,8 +432,8 @@ function App() {
           audio,
           pair,
           track,
-          next,
-          volume,
+          next: tools.range?.b ? null : next,
+          volume: volume * tools.attenuation,
           auto,
           resume,
           start,
@@ -424,12 +444,37 @@ function App() {
           notify,
         }}
         graph={graph}
-        gapless={!!design.gapless && !design.fade}
+        speed={speed}
+        gapless={
+          !!design.gapless && !design.fade && speed === 1 && !tools.range?.b
+        }
         loopOne={repeat === 2 || (repeat === 1 && q.order.length === 1)}
         normalization={design.normalization || "off"}
-        fade={design.fade || 0}
-        ended={() => step(1, true)}
+        fade={tools.range?.b ? 0 : (design.fade || 0) * speed}
+        ended={() => {
+          if (tools.range?.b) {
+            seek(tools.range.a);
+            start();
+          } else step(1, true);
+        }}
       />
+      {toolsOpen && (
+        <ToolDialog
+          {...{
+            track,
+            tools,
+            design,
+            setDesign,
+            profiles,
+            eq,
+            audio,
+            graph,
+            time,
+            seek,
+          }}
+          close={() => showTools(false)}
+        />
+      )}
       <input
         hidden
         type="file"
@@ -517,6 +562,11 @@ function App() {
       <div className="workspace-host" hidden={page === "player" || mini}>
         <Workspace
           locale={locale}
+          offsets={offsets}
+          audio={audio}
+          graph={graph}
+          desktopLyrics={desktopLyrics}
+          openTools={() => showTools(true)}
           switchLanguage={switchLanguage}
           view={view}
           section={(k) => go("library", k)}
@@ -577,6 +627,10 @@ function App() {
         <>
           <main className={small && !focus && !mini ? "compact" : ""}>
             <Transport
+              waveform={design.waveform}
+              audio={audio}
+              tools={tools}
+              openTools={() => showTools(true)}
               {...{
                 mode,
                 small,
@@ -644,8 +698,42 @@ function App() {
                 />
                 {menu && (
                   <div className="menu">
+                    <button
+                      onClick={() => {
+                        show(false);
+                        showTools(true);
+                      }}
+                    >
+                      <SlidersHorizontal />
+                      {tr("Звук и таймер")}
+                    </button>
+                    <button
+                      onClick={() => {
+                        setDesign({ ...design, sweep: !design.sweep });
+                        tab(false);
+                        show(false);
+                      }}
+                    >
+                      <Paintbrush />
+                      {design.sweep
+                        ? tr("Подсветка по словам")
+                        : tr("Заливка слева направо")}
+                    </button>
+                    {windowsDesktop && (
+                      <button
+                        onClick={() => {
+                          desktopLyrics.toggle();
+                          show(false);
+                        }}
+                      >
+                        <Monitor />
+                        {desktopLyrics.enabled
+                          ? tr("Скрыть текст с рабочего стола")
+                          : tr("Текст поверх окон")}
+                      </button>
+                    )}
                     {track.file && (
-                      <button onClick={() => openSheet(track)}>
+                      <button data-add-to-list onClick={() => openSheet(track)}>
                         <ListPlus />
                         {tr("Добавить в плейлист ")}
                       </button>
@@ -753,7 +841,8 @@ function App() {
                       retry,
                       audio,
                       playing,
-                      offset: lyricOffset(offset, profiles.profile),
+                      offset: lyricDelay,
+                      sweep: !!design.sweep,
                     }}
                     time={track.file && playing ? 0 : time}
                     remember={rememberLyrics}

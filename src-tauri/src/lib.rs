@@ -4,6 +4,7 @@ mod discord;
 mod library;
 #[cfg(windows)]
 mod output;
+mod overlay;
 #[cfg(windows)]
 mod updates;
 pub fn run() {
@@ -16,7 +17,12 @@ pub fn run() {
         .plugin(tauri_plugin_store::Builder::default().build())
         .on_window_event(|window, event| {
             #[cfg(windows)]
-            if matches!(event, tauri::WindowEvent::CloseRequested { .. }) {
+            if window.label() == "main"
+                && matches!(event, tauri::WindowEvent::CloseRequested { .. })
+            {
+                if let Some(overlay) = window.get_webview_window("desktop-lyrics") {
+                    let _ = overlay.destroy();
+                }
                 discord::shutdown(&window.state::<discord::Discord>());
             }
         })
@@ -36,6 +42,7 @@ pub fn run() {
             output::audio_output,
             #[cfg(windows)]
             discord::discord_presence,
+            overlay::desktop_lyrics,
             library::restore_sources,
             library::import_audio,
             library::forget_audio,

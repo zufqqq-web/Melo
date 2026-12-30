@@ -1,3 +1,4 @@
+import { safePeq } from "./experience";
 import { readLocal } from "./preferences";
 import { tr } from "./i18n.js";
 import { useEffect, useLayoutEffect, useState, useRef } from "react";
@@ -91,16 +92,26 @@ export function useListening(audio, track, notify) {
   }, [track.id]);
   return log;
 }
-export function useEqualizer(audio, notify, visualize, { profile, update }) {
+export function useEqualizer(
+  audio,
+  notify,
+  visualize,
+  { profile, update },
+  custom,
+) {
   const [base, store] = useStored("eq", flat, notify);
   const values = profile?.eq ?? base;
+  const peq = safePeq(profile ? profile.peq : custom);
   const graph = useRef(null);
   function apply(next, force = false) {
     try {
-      if (!graph.current && (force || visualize || next.some(Boolean)))
+      if (
+        !graph.current &&
+        (force || visualize || next.some(Boolean) || peq.some((b) => b.db))
+      )
         graph.current = equalizer(audio.current);
       if (!graph.current) return true;
-      graph.current.set(next);
+      graph.current.set(next, peq);
       graph.current
         .resume()
         .catch(() => notify(tr("Для включения звука нажмите «Воспроизвести»")));
@@ -113,7 +124,7 @@ export function useEqualizer(audio, notify, visualize, { profile, update }) {
   useEffect(() => {
     if (graph.current || audio.current?.some((element) => !element.paused))
       apply(values);
-  }, [values]);
+  }, [values, peq]);
   return [
     values,
     (next) => {

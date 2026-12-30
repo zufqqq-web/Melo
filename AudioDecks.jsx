@@ -24,6 +24,7 @@ export function AudioDecks({
   gapless,
   loopOne,
   normalization,
+  speed,
 }) {
   const first = useRef(),
     second = useRef(),
@@ -102,9 +103,16 @@ export function AudioDecks({
   useLayoutEffect(() => {
     const active = audio.current;
     const spare = ports.current.find((p) => p !== active);
-    if (active.scheduled && spare.track?.id !== next?.id) active.cancelNext();
+    if (active.scheduled && (!gapless || spare.track?.id !== next?.id))
+      active.cancelNext();
     deck.current.prepare(next);
-    const options = { gapless, mode: normalization, loop: false, next: null };
+    const options = {
+      speed,
+      gapless,
+      mode: normalization,
+      loop: false,
+      next: null,
+    };
     spare.configure(next, options);
     active.configure(track, {
       ...options,
@@ -119,6 +127,7 @@ export function AudioDecks({
     track.id,
     next?.id,
     normalization,
+    speed,
     gapless,
     loopOne,
     track.replayGain,

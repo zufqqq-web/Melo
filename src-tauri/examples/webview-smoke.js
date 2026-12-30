@@ -240,6 +240,18 @@
     ).set.call(delayInput, "230");
     delayInput.dispatchEvent(new Event("input", { bubbles: true }));
     await find(() => delayInput.value === "230");
+    const correction = await find(() =>
+      el(".track-correction input[type=range]"),
+    );
+    const inputValue = (item, v) => {
+      Object.getOwnPropertyDescriptor(
+        HTMLInputElement.prototype,
+        "value",
+      ).set.call(item, String(v));
+      item.dispatchEvent(new Event("input", { bubbles: true }));
+    };
+    inputValue(correction, 150);
+    await find(() => el(".track-correction").innerText.includes("380"));
     await button("Бас");
     await find(() => el(".equalizer input").value === "6");
     await emitDevice(null);
@@ -253,19 +265,74 @@
         el(".device-profiles input")?.value === "230" &&
         el(".equalizer input").value === "6",
     );
+    await find(() => el(".track-correction input[type=range]").value === "150");
+    inputValue(el(".track-correction input[type=range]"), 0);
+    await click(".choose-offset summary");
+    const filter = el(".choose-offset input");
+    inputValue(filter, "Якорь");
+    await find(() => el(".choose-offset button:nth-of-type(2)"));
+    await click(".choose-offset button:nth-of-type(2)");
+    await find(() => el(".track-correction small").innerText.includes("Якорь"));
+    inputValue(el(".track-correction input[type=range]"), -250);
+    await find(() => el(".track-correction").innerText.includes("-20"));
+    await click(".choose-offset summary");
+    await click(".choose-offset button");
+    await find(() => el(".track-correction input[type=range]").value === "0");
+    result.profileCorrection = true;
+    const style = el(".audio-settings select");
+    style.value = "sweep";
+    style.dispatchEvent(new Event("change", { bubbles: true }));
+    await delay(90);
+    const channel = new BroadcastChannel("melo.smoke.overlay");
+    let message;
+    channel.onmessage = (e) => (message = e.data);
+    a.currentTime = 1.12;
+    await delay(120);
+    await click(".audio-settings [role=switch]");
+    await find(() => message === "First");
+    await click(".audio-settings [role=switch]");
+    channel.close();
+    result.overlay = true;
+    await click(".playback-settings [role=switch]");
+    await delay(120);
     a.currentTime = 1.12;
     await click(".song-info button");
     await find(() => el(".current")?.innerText === "First");
+    await find(() => el(".lyric-sweep") && el(".wave-shape rect"));
+    result.sweepAndWaveform = true;
     await emitDevice(null);
     await find(() => el(".current")?.innerText === "Second");
     await emitDevice(headphones);
     await find(() => el(".current")?.innerText === "First");
     await click("[data-back]");
     await find(() => el(".device-profiles input"));
+
+    const currentStyle = el(".audio-settings select");
+    currentStyle.value = "words";
+    currentStyle.dispatchEvent(new Event("change", { bubbles: true }));
+    await delay(80);
+    await click(".playback-settings [role=switch]");
     await click(".device-profiles .pill");
     await find(() => !el(".device-profiles input"));
     await emitDevice(actual);
     result.profiles = true;
+    if (!el(".snow-options")) await click(".snow-toggle");
+    await click('[data-snow-style="pixel"]');
+    const snowCanvas = await find(() => el(".pixel-winter canvas"));
+    await find(
+      () =>
+        snowCanvas.width ===
+        Math.round(
+          innerWidth * Math.min(1, 1920 / innerWidth, 1200 / innerHeight),
+        ),
+    );
+    if (el(".snow") || getComputedStyle(snowCanvas).pointerEvents !== "none")
+      throw Error("Snow layering");
+    await click('[data-snow-style="classic"]');
+    await find(() => el(".snow") && !el(".pixel-winter"));
+    await click(".snow-toggle");
+    await find(() => !el(".snow") && !el(".pixel-winter"));
+    result.pixelSnow = true;
     await click(".spectrum-toggle");
     await find(
       () => JSON.parse(localStorage.getItem("melo.design")).spectrum === false,
@@ -361,7 +428,7 @@
     result.glass = true;
     result.design = getComputedStyle(el(".current")).textAlign === "right";
     await click('[title="Ещё"]');
-    await click(".menu button:first-child");
+    await click(".menu [data-add-to-list]");
     await find(() => el("dialog.sheet[open]")?.innerText.includes("Проверка"));
     await click('dialog.sheet [aria-label="Закрыть"]');
     await find(() => !el("dialog.sheet"));
@@ -531,10 +598,10 @@
         });
         return originalStart.call(this, when, offset, ...rest);
       };
-      const mode = el(".audio-settings select");
+      const mode = el(".playback-settings select");
       mode.value = "auto";
       mode.dispatchEvent(new Event("change", { bubbles: true }));
-      await click(".audio-settings [role=switch]");
+      await click(".playback-settings [role=switch]:last-of-type");
       previous.currentTime = 18.5;
       await delay(150);
       await click(".now .play");
@@ -551,7 +618,7 @@
         ),
       );
       await click(".now .play");
-      await click(".audio-settings [role=switch]");
+      await click(".playback-settings [role=switch]:last-of-type");
       await click('.now [title="Предыдущий"]');
       const restoredTrack = await find(() =>
         Array.from(document.querySelectorAll("audio")).find(

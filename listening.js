@@ -1,3 +1,4 @@
+import { safePeq, defaultPeq } from "./experience.js";
 import { localDay, trackingStart } from "./insights.js";
 import { trackIndex } from "./libraryState.js";
 import { tr, language } from "./i18n.js";
@@ -22,7 +23,14 @@ export function equalizer(media) {
     filter.Q.value = 1;
     return filter;
   });
-  filters
+  const parametric = defaultPeq.map((b) => {
+    const node = context.createBiquadFilter();
+    node.type = "peaking";
+    node.frequency.value = b.hz;
+    node.Q.value = b.q;
+    return node;
+  });
+  [...filters, ...parametric]
     .reduce((node, filter) => node.connect(filter), trim)
     .connect(context.destination);
   const inputs = new Map();
@@ -42,18 +50,30 @@ export function equalizer(media) {
       analyser.smoothingTimeConstant = 0.72;
       analyser.minDecibels = -88;
       analyser.maxDecibels = -22;
-      const output = filters.at(-1);
+      const output = parametric.at(-1);
       output.connect(analyser);
       return { analyser, disconnect: () => output.disconnect(analyser) };
     },
-    set(values) {
+    set(values, custom) {
+      const peq = safePeq(custom);
       // Leave headroom for boosted bands. Smooth changes to avoid clicks.
       const now = context.currentTime;
       trim.gain.setTargetAtTime(
-        10 ** (-Math.max(0, ...values) / 20),
+        10 **
+          (-(
+            Math.max(0, ...values) +
+            peq.reduce((v, b) => v + Math.max(0, b.db), 0)
+          ) /
+            20),
         now,
         0.025,
       );
+      parametric.forEach((node, i) => {
+        const { hz, q, db } = peq[i];
+        node.frequency.setTargetAtTime(hz, now, 0.02);
+        node.Q.setTargetAtTime(q, now, 0.02);
+        node.gain.setTargetAtTime(db, now, 0.02);
+      });
       filters.forEach((filter, i) =>
         filter.gain.setTargetAtTime(values[i], now, 0.025),
       );

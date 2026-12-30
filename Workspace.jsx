@@ -1,3 +1,4 @@
+import { AudioChain, Parametric } from "./PlaybackTools";
 import { LegalSettings } from "./LegalSettings";
 import { Discord } from "./Discord";
 import { trackIndex } from "./libraryState.js";
@@ -158,6 +159,13 @@ function Home({ tracks, track, lists, log, launch, open, go, section }) {
   );
 }
 function Preferences({
+  track,
+  tracks,
+  offsets,
+  audio,
+  graph,
+  desktopLyrics,
+  openTools,
   locale,
   switchLanguage,
   design,
@@ -248,14 +256,88 @@ function Preferences({
           {tr("Падающий снег")}
           <span aria-hidden="true" />
         </button>
+        {design.snow === true && (
+          <div
+            className="snow-options"
+            role="group"
+            aria-label={tr("Стиль снега")}
+          >
+            {["classic", "pixel"].map((style) => (
+              <button
+                type="button"
+                key={style}
+                data-snow-style={style}
+                className="pill"
+                aria-pressed={
+                  (design.snowStyle === "pixel" ? "pixel" : "classic") === style
+                }
+                onClick={() => setDesign({ ...design, snowStyle: style })}
+              >
+                {style === "pixel" ? tr("Пиксельный") : tr("Классический")}
+              </button>
+            ))}
+          </div>
+        )}
       </section>
       <section>
         <h2>{tr("Эквалайзер")}</h2>
-        {windowsDesktop && <DeviceProfiles profiles={profiles} eq={eq} />}
+        {windowsDesktop && (
+          <DeviceProfiles {...{ profiles, eq, track, tracks, offsets }} />
+        )}
         <Equalizer values={eq} set={setEq} />
+        <Parametric {...{ profiles, design, setDesign }} />
       </section>
       <section className="interface-settings audio-settings">
+        <h3>{tr("Текст и фон")}</h3>
+        <label>
+          {tr("Подсветка текста")}
+          <select
+            aria-label={tr("Подсветка текста")}
+            value={design.sweep ? "sweep" : "words"}
+            onChange={(e) =>
+              setDesign({ ...design, sweep: e.target.value === "sweep" })
+            }
+          >
+            <option value="words">{tr("Подсветка по словам")}</option>
+            <option value="sweep">{tr("Заливка слева направо")}</option>
+          </select>
+        </label>
+        {windowsDesktop && (
+          <button
+            className="spectrum-toggle"
+            role="switch"
+            aria-checked={desktopLyrics.enabled}
+            onClick={desktopLyrics.toggle}
+          >
+            {tr("Текст поверх окон")}
+            <span aria-hidden="true" />
+          </button>
+        )}
+        <button
+          className="spectrum-toggle"
+          role="switch"
+          aria-checked={!!design.dynamic}
+          onClick={() => setDesign({ ...design, dynamic: !design.dynamic })}
+        >
+          {tr("Динамический фон")}
+          <span aria-hidden="true" />
+        </button>
+      </section>
+      <section className="interface-settings audio-settings playback-settings">
         <h3>{tr("Воспроизведение")}</h3>
+        <AudioChain {...{ track, profiles, design, eq, audio, graph }} />
+        <button className="pill" onClick={openTools}>
+          {tr("Звук и таймер")}
+        </button>
+        <button
+          className="spectrum-toggle"
+          role="switch"
+          aria-checked={!!design.waveform}
+          onClick={() => setDesign({ ...design, waveform: !design.waveform })}
+        >
+          {tr("Волновая форма")}
+          <span aria-hidden="true" />
+        </button>
         <label>
           {tr("Нормализация громкости")}
           <select

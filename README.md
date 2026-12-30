@@ -102,3 +102,13 @@ Melo is actively being developed. If something is not working as expected, [open
 
 
 [Terms of Use](https://melo.marshub.uz/terms/?lang=en) · [Privacy Policy](https://melo.marshub.uz/privacy/?lang=en) · [Player License](https://melo.marshub.uz/license/?lang=en)
+
+## New in 2.1.0
+
+- Create an audio device profile under **Settings → Equalizer**. Set a correction for the current song or search for another track. Resetting a correction leaves the device delay and global track offset intact.
+- In **Settings → Lyrics and background**, switch between word highlighting and left-to-right fill. Timed words take priority over line timestamps. Untimed lyrics remain static. Windows can show synced lyrics in a movable overlay.
+- Open **Audio and timer** from the player menu. Set A, seek at least 250 ms ahead, then set B. Changing tracks resets the loop. The sleep timer fades audio during the final 15 seconds.
+- Settings include a dynamic background, a waveform seek bar and three parametric EQ bands per device profile. Speed control preserves pitch from 0.5× to 2×. Gapless requires 1×.
+- Refresh existing folders for format details. The Hi-Res badge denotes recognized lossless source files at 24 bits and 88.2 kHz or above. It does not certify device output.
+
+Choose Classic or Pixel under **Settings → Appearance → Falling snow**. Pixel snow dims behind lyrics, ignores the pointer and stays still when reduced motion is enabled.

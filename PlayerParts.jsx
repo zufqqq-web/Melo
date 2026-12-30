@@ -1,3 +1,4 @@
+import { Quality } from "./PlaybackTools";
 import React, { useState, useEffect } from "react";
 import {
   Music2,
@@ -102,7 +103,10 @@ function Row({
           <Music2 />
         )}
         <span className="min-w-0">
-          <b className="block truncate">{item.title}</b>
+          <b className="block truncate">
+            <Quality track={item} compact />
+            {item.title}
+          </b>
           <small className="block truncate">
             {item.artist || tr("Неизвестный исполнитель")}
           </small>

@@ -1,4 +1,194 @@
 {
+  "Классический": [
+    "Classic",
+    "Klassik",
+    "Классикалық"
+  ],
+  "Пиксельный": [
+    "Pixel",
+    "Pikselli",
+    "Пиксельді"
+  ],
+  "Стиль снега": [
+    "Snow style",
+    "Qor uslubi",
+    "Қар стилі"
+  ],
+  "Поправка для трека": [
+    "Track correction",
+    "Trek uchun tuzatish",
+    "Трекке түзету"
+  ],
+  "Выбрать другой трек": [
+    "Choose another track",
+    "Boshqa trekni tanlash",
+    "Басқа трек таңдау"
+  ],
+  "Текущий трек": [
+    "Current track",
+    "Joriy trek",
+    "Қазіргі трек"
+  ],
+  "Поиск": [
+    "Search",
+    "Qidiruv",
+    "Іздеу"
+  ],
+  "Итоговое смещение": [
+    "Total offset",
+    "Yakuniy siljish",
+    "Жалпы ығысу"
+  ],
+  "Не удалось открыть окно текста": [
+    "Could not open lyrics window",
+    "Matn oynasini ochib bo‘lmadi",
+    "Мәтін терезесін ашу мүмкін болмады"
+  ],
+  "Параметрический EQ": [
+    "Parametric EQ",
+    "Parametrik EQ",
+    "Параметрлік EQ"
+  ],
+  "Частота": [
+    "Frequency",
+    "Chastota",
+    "Жиілік"
+  ],
+  "Усиление": [
+    "Gain",
+    "Kuchaytirish",
+    "Күшейту"
+  ],
+  "Добротность": [
+    "Q factor",
+    "Asllik koeffitsiyenti",
+    "Сапалылық"
+  ],
+  "Сбросить EQ": [
+    "Reset EQ",
+    "EQ sozlamalarini tiklash",
+    "EQ қалпына келтіру"
+  ],
+  "Системный выход": [
+    "System output",
+    "Tizim chiqishi",
+    "Жүйелік шығыс"
+  ],
+  "Путь аудиосигнала": [
+    "Audio chain",
+    "Audio signal yo‘li",
+    "Аудиосигнал жолы"
+  ],
+  "Источник": [
+    "Source",
+    "Manba",
+    "Дереккөз"
+  ],
+  "Поток": [
+    "Streaming",
+    "Oqim",
+    "Ағын"
+  ],
+  "Скорость": [
+    "Speed",
+    "Tezlik",
+    "Жылдамдық"
+  ],
+  "Тональность сохраняется. Gapless работает при скорости 1×.": [
+    "Pitch is preserved. Gapless is available at 1× speed.",
+    "Tonallik saqlanadi. Gapless 1× tezlikda ishlaydi.",
+    "Тоналдық сақталады. Gapless 1× жылдамдықта жұмыс істейді."
+  ],
+  "Повтор фрагмента": [
+    "A/B repeat",
+    "Parchani takrorlash",
+    "Үзіндіні қайталау"
+  ],
+  "Поставить A": [
+    "Set A",
+    "A ni belgilash",
+    "A белгілеу"
+  ],
+  "Поставить B": [
+    "Set B",
+    "B ni belgilash",
+    "B белгілеу"
+  ],
+  "Сбросить": [
+    "Reset",
+    "Tiklash",
+    "Қалпына келтіру"
+  ],
+  "Таймер сна": [
+    "Sleep timer",
+    "Uyqu taymeri",
+    "Ұйқы таймері"
+  ],
+  "мин": [
+    "min",
+    "daq",
+    "мин"
+  ],
+  "Отменить": [
+    "Cancel",
+    "Bekor qilish",
+    "Бас тарту"
+  ],
+  "За последние 15 секунд звук плавно затихает.": [
+    "Audio fades out over the last 15 seconds.",
+    "Oxirgi 15 soniyada ovoz asta-sekin pasayadi.",
+    "Соңғы 15 секундта дыбыс біртіндеп бәсеңдейді."
+  ],
+  "Волновая форма": [
+    "Waveform",
+    "To‘lqin shakli",
+    "Толқын пішіні"
+  ],
+  "Звук и таймер": [
+    "Audio and timer",
+    "Ovoz va taymer",
+    "Дыбыс пен таймер"
+  ],
+  "Подсветка по словам": [
+    "Word by word",
+    "So‘zma-so‘z",
+    "Сөз бойынша"
+  ],
+  "Заливка слева направо": [
+    "Left-to-right fill",
+    "Chapdan o‘ngga",
+    "Солдан оңға"
+  ],
+  "Скрыть текст с рабочего стола": [
+    "Hide desktop lyrics",
+    "Ish stolidagi matnni yashirish",
+    "Жұмыс үстеліндегі мәтінді жасыру"
+  ],
+  "Текст поверх окон": [
+    "Desktop lyrics",
+    "Oynalar ustidagi matn",
+    "Терезелер үстіндегі мәтін"
+  ],
+  "Текст и фон": [
+    "Lyrics and background",
+    "Matn va fon",
+    "Мәтін және фон"
+  ],
+  "Подсветка текста": [
+    "Lyrics highlighting",
+    "Matnni ajratish",
+    "Мәтінді ерекшелеу"
+  ],
+  "Динамический фон": [
+    "Dynamic background",
+    "Dinamik fon",
+    "Динамикалық фон"
+  ],
+  "Плавная подсветка текста, профили треков, параметрический EQ и таймер сна.": [
+    "Sweeping lyrics, per-track offsets, parametric EQ and a sleep timer.",
+    "Silliq matn, trek siljishi, parametrik EQ va uyqu taymeri.",
+    "Мәтіннің біртіндеп боялуы, трек ығысуы, параметрлік EQ және ұйқы таймері."
+  ],
   "Воспроизведение": [
     "Playback",
     "Ijro",
@@ -284,7 +474,11 @@
     "Yangi Liquid Glass uslubi va audio qurilma profillari.",
     "Жаңа Liquid Glass стилі және аудио құрылғы профильдері."
   ],
-  "Фоновый спектр": ["Background spectrum", "Fon spektri", "Фондық спектр"],
+  "Фоновый спектр": [
+    "Background spectrum",
+    "Fon spektri",
+    "Фондық спектр"
+  ],
   "Главная": [
     "Home",
     "Bosh sahifa",
@@ -605,11 +799,6 @@
     "soat",
     "сағ"
   ],
-  "мин": [
-    "min",
-    "daq",
-    "мин"
-  ],
   "Время": [
     "Time",
     "Vaqt",
@@ -699,11 +888,6 @@
     "Find a track to add",
     "Qo‘shish uchun trek qidiring",
     "Қосатын тректі іздеу"
-  ],
-  "Поиск": [
-    "Search",
-    "Qidiruv",
-    "Іздеу"
   ],
   "Треки не найдены": [
     "No tracks found",
@@ -1979,11 +2163,6 @@
     "Default theme",
     "Umumiy mavzu",
     "Ортақ тақырып"
-  ],
-  "Текущий трек": [
-    "Current track",
-    "Joriy trek",
-    "Қазіргі трек"
   ],
   "Вернуть общую тему": [
     "Use default theme",

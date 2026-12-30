@@ -263,3 +263,16 @@
 .audio-settings .fade-control {
   display: grid;
 }
+.snow-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.snow-options .pill {
+  padding: 10px 16px;
+}
+.snow-options [aria-pressed="true"] {
+  color: var(--on-accent);
+  background: var(--accent);
+}

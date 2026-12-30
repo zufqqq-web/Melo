@@ -18,6 +18,9 @@ export class PcmDeck extends EventTarget {
   emit(name) {
     this.dispatchEvent(new Event(name));
   }
+  get playbackRate() {
+    return this.source ? 1 : this.element.playbackRate || 1;
+  }
   get paused() {
     return !this.pending && !this.source && this.element.paused;
   }
@@ -120,6 +123,19 @@ export class PcmDeck extends EventTarget {
     this.track = track;
     this.options = options;
     if (!track?.file) return;
+    const rate = options.speed ?? 1;
+    if (this.element.playbackRate !== rate) {
+      this.element.preservesPitch = true;
+      this.element.defaultPlaybackRate = rate;
+      this.element.playbackRate = rate;
+    }
+    if (this.source && rate !== 1) {
+      const position = this.currentTime;
+      this.stop();
+      this.usePCM = false;
+      this.element.currentTime = position;
+      this.element.play().catch(() => this.emit("pause"));
+    }
     if (this.source && this.source.loop !== options.loop) {
       const pos = this.currentTime;
       this.stop();
@@ -341,6 +357,7 @@ export class PcmDeck extends EventTarget {
   }
 }
 const events = [
+  "ratechange",
   "loadedmetadata",
   "durationchange",
   "timeupdate",

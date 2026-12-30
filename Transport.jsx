@@ -1,3 +1,5 @@
+import { Waveform } from "./Waveform";
+import { Quality } from "./PlaybackTools";
 import React from "react";
 import { tr } from "./i18n.js";
 import { Icon, clock } from "./PlayerParts";
@@ -16,6 +18,10 @@ import {
   VolumeX,
 } from "lucide-react";
 export function Transport({
+  waveform,
+  audio,
+  tools,
+  openTools,
   mode,
   small,
   focus,
@@ -78,6 +84,7 @@ export function Transport({
             {track.title}
           </h1>
           <p className="truncate">
+            {!mini && <Quality track={track} compact />}
             {track.artist || tr("Неизвестный исполнитель")}
             {!track.file && tr(" · Демо без звука")}
           </p>
@@ -99,18 +106,36 @@ export function Transport({
         <Icon icon={Expand} label={tr("Вернуть окно")} onClick={toggleMini} />
       )}
       <div className="timeline">
-        <input
-          type="range"
-          aria-label={tr("Позиция")}
-          min="0"
-          max={duration || 1}
-          step=".01"
-          value={time}
-          style={{ "--p": (time / (duration || 1)) * 100 + "%" }}
-          onChange={(e) => seek(+e.target.value)}
-        />
+        <div className="wave-host">
+          {waveform && !mini && track.file && (
+            <Waveform {...{ track, audio, time, duration }} />
+          )}
+          <input
+            type="range"
+            aria-label={tr("Позиция")}
+            min="0"
+            max={duration || 1}
+            step=".01"
+            value={time}
+            style={{ "--p": (time / (duration || 1)) * 100 + "%" }}
+            onChange={(e) => seek(+e.target.value)}
+          />
+        </div>
         <div className="flex justify-between tabular-nums">
           <span>{clock(time)}</span>
+          {!mini && (
+            <button className="quality-link" onClick={openTools}>
+              {tools.range ? (tools.range.b ? "A ↔ B" : "A") : ""}{" "}
+              {tools.remaining > 0
+                ? "◷ " + clock(Math.ceil(tools.remaining / 1000))
+                : ""}{" "}
+              {track.quality?.sampleRate
+                ? track.quality.sampleRate / 1000 + " kHz"
+                : track.file?.name?.split(".").at(-1)?.toUpperCase()}{" "}
+              {track.file && "· "}
+              {tr("Звук")}
+            </button>
+          )}
           <span>{clock(duration)}</span>
         </div>
       </div>

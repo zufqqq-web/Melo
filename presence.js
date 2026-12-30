@@ -10,7 +10,8 @@ export function presence(client, track, audio, now = Date.now()) {
     audio.ended
   )
     return null;
-  const start = Math.floor(now / 1000 - audio.currentTime);
+  const speed = audio.playbackRate || 1;
+  const start = Math.floor(now / 1000 - audio.currentTime / speed);
   const duration = Number.isFinite(audio.duration)
     ? audio.duration
     : track.duration;
@@ -20,7 +21,9 @@ export function presence(client, track, audio, now = Date.now()) {
     title: track.title,
     artist: track.artist || "Melo",
     image,
-    ...(duration > 0 ? { start, end: start + Math.ceil(duration) } : {}),
+    ...(duration > 0
+      ? { start, end: start + Math.ceil(duration / speed) }
+      : {}),
   };
 }
 

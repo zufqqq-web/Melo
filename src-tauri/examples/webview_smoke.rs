@@ -4,6 +4,8 @@ mod discord;
 // Opt-in WebView2 integration test. Uses a separate app identifier and silent WAV.
 #[path = "../src/library.rs"]
 mod library;
+#[path = "../src/overlay.rs"]
+mod overlay;
 #[cfg(windows)]
 #[path = "../src/output.rs"]
 mod output;
@@ -25,7 +27,7 @@ fn phase(name: String) {
 
 fn main() {
     let mut context = tauri::generate_context!();
-    context.config_mut().identifier = "app.melo.smoketest.audio2".into();
+    context.config_mut().identifier = "app.melo.smoketest.exp21".into();
     context.config_mut().app.windows[0].visible = std::env::var_os("MELO_SNOW_TEST").is_some();
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
@@ -36,6 +38,7 @@ fn main() {
             output::audio_output,
             #[cfg(windows)]
             discord::discord_presence,
+            overlay::desktop_lyrics,
             library::restore_sources,
             library::import_audio,
             library::forget_audio,
@@ -78,13 +81,17 @@ fn main() {
                 store.save()?;
             }
             std::thread::spawn(|| {
-                std::thread::sleep(std::time::Duration::from_secs(55));
+                std::thread::sleep(std::time::Duration::from_secs(75));
                 std::process::exit(2)
             });
             Ok(())
         })
         .on_page_load(|webview, payload| {
             if payload.event() == PageLoadEvent::Finished {
+                if webview.label() == "desktop-lyrics" {
+                    webview.eval(r#"const listener = new BroadcastChannel('melo.smoke.overlay'); const check = setInterval(() => {const value=document.querySelector('#line')?.textContent;if(value){listener.postMessage(value);clearInterval(check)}},50);"#).unwrap();
+                    return;
+                }
                 if std::env::var_os("MELO_SMOKE_OFFLINE").is_some() {
                     webview.eval("window.meloSmokeOffline = true").unwrap();
                 }

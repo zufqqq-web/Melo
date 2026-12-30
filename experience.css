@@ -1,0 +1,235 @@
+.lyric-sweep {
+  color: transparent;
+  background: linear-gradient(
+    90deg,
+    #fff calc(var(--sweep, 0%) - 2%),
+    #ffffff59 calc(var(--sweep, 0%) + 2%)
+  );
+  background-clip: text;
+  text-shadow: none;
+}
+[data-scheme="light"] .lyric-sweep {
+  background-image: linear-gradient(
+    90deg,
+    var(--ink) calc(var(--sweep, 0%) - 2%),
+    color-mix(in srgb, var(--ink) 32%, transparent) calc(var(--sweep, 0%) + 2%)
+  );
+}
+.dynamic-art {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0.27;
+}
+.dynamic-art img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+  filter: blur(66px) saturate(1.35);
+  animation: drift-art 32s ease-in-out infinite alternate;
+}
+@keyframes drift-art {
+  from {
+    transform: scale(1.55) translate(-8%, 5%) rotate(-6deg);
+  }
+  to {
+    transform: scale(1.65) translate(8%, -6%) rotate(9deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dynamic-art img {
+    animation: none;
+    transform: scale(1.25);
+  }
+}
+.quality b {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+  letter-spacing: 0.02em;
+  font-size: 10px;
+  font-weight: 750;
+  padding: 2px 6px;
+  border-radius: 6px;
+  margin-right: 6px;
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+  color: var(--accent);
+}
+.quality-link {
+  color: var(--accent);
+  font-weight: 650;
+  max-width: 68%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quality-link:hover {
+  text-decoration: underline;
+}
+.track-correction {
+  margin: 14px 0;
+  padding: 14px;
+  background: var(--muted);
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.track-correction .offset {
+  margin: 4px 0;
+  padding: 0;
+  background: none;
+}
+.wave-host {
+  position: relative;
+}
+.wave-shape {
+  width: 100%;
+  height: 32px;
+  fill: var(--accent);
+  pointer-events: none;
+  position: absolute;
+  top: -4px;
+  left: 0;
+}
+.wave-host .wave-shape + input {
+  position: relative;
+  opacity: 0;
+}
+.wave-host:focus-within {
+  outline: 2px solid var(--accent);
+  border-radius: 8px;
+}
+.peq {
+  padding-top: 18px;
+}
+.peq summary {
+  font-weight: 700;
+  cursor: pointer;
+  color: var(--accent);
+}
+.peq label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  font-size: 14px;
+  gap: 3px;
+  margin-top: 12px;
+}
+.peq input {
+  grid-column: 1/-1;
+  accent-color: var(--accent);
+}
+.peq-bands,
+.tool-pills,
+.tool-block strong,
+.signal strong,
+.signal > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.peq-bands,
+.tool-pills,
+.signal > div {
+  margin-top: 10px;
+}
+.peq .pill,
+.audio-tools .pill {
+  padding: 9px 13px;
+  font-size: 13px;
+}
+.peq [aria-pressed="true"],
+.audio-tools [aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.about.audio-tools {
+  width: min(530px, 92vw);
+  max-height: 90svh;
+  overflow: auto;
+  line-height: 1.5;
+}
+.audio-tools > .quality {
+  font-size: 13px;
+  color: var(--secondary);
+}
+.signal,
+.tool-block {
+  padding: 15px 0;
+  margin: 6px 0;
+  border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+}
+.signal > div span {
+  padding: 5px 9px;
+  font-size: 12px;
+  border-radius: 10px;
+  background: var(--muted);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.preferences .audio-settings .signal {
+  display: block;
+}
+.audio-tools small {
+  display: block;
+  margin-top: 8px;
+}
+.tool-block input {
+  margin-top: 10px;
+}
+.tool-block button:disabled {
+  opacity: 0.45;
+}
+.tool-block strong {
+  font-variant-numeric: tabular-nums;
+}
+
+.choose-offset {
+  margin: 10px 0;
+  font-size: 14px;
+  max-height: 170px;
+  overflow: auto;
+}
+.choose-offset summary {
+  cursor: pointer;
+  color: var(--accent);
+}
+.choose-offset input,
+.choose-offset button {
+  width: 100%;
+  text-align: left;
+  display: block;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 6px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.choose-offset button:hover,
+.choose-offset input {
+  background: var(--muted);
+}
+.tool-block input[type="range"],
+.peq input[type="range"] {
+  --p: 0%;
+  --bar: var(--accent);
+}
+.audio-tools .tool-block input::-webkit-slider-runnable-track,
+.peq input::-webkit-slider-runnable-track {
+  background: linear-gradient(
+    to right,
+    var(--accent) var(--p),
+    color-mix(in srgb, var(--ink) 20%, transparent) var(--p)
+  );
+}
+.quality-link {
+  min-height: 20px;
+}
+.audio-tools .tool-pills {
+  gap: 6px;
+}
+.audio-tools .tool-pills .pill {
+  padding: 8px 11px;
+}

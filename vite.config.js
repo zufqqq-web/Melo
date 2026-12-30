@@ -27,6 +27,9 @@ writeFileSync(
     source.replaceAll(".dat.gz", ".dat.bin"),
 );
 export default defineConfig({
+  build: {
+    rolldownOptions: { input: { main: "index.html", overlay: "overlay.html" } },
+  },
   plugins: [react(), tailwind()],
   server: {
     watch: { ignored: ["**/src-tauri/**", "**/.tools/**"] },

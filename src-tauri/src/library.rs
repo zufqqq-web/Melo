@@ -121,6 +121,16 @@ impl ReplayGain {
     }
 }
 
+#[derive(Serialize, Debug, Default)]
+#[serde(rename_all = "camelCase")]
+struct Quality {
+    codec: Option<&'static str>,
+    bitrate: Option<u32>,
+    sample_rate: Option<u32>,
+    bits: Option<u8>,
+    channels: Option<u8>,
+}
+
 #[derive(Serialize, Debug)]
 pub struct Track {
     file: DiskFile,
@@ -130,8 +140,39 @@ pub struct Track {
     duration: f64,
     #[serde(rename = "replayGain")]
     replay_gain: ReplayGain,
+    quality: Quality,
     cover: Option<DiskFile>,
     lrc: Option<String>,
+}
+fn audio_metadata(path: &Path) -> Option<(lofty::file::TaggedFile, Option<&'static str>)> {
+    use lofty::{
+        iff::wav::{WavFile, WavFormat},
+        mp4::{Mp4Codec, Mp4File},
+    };
+    let input = || fs::File::open(path).map(std::io::BufReader::new).ok();
+    match extension(path).as_str() {
+        "wav" | "wave" => {
+            let wav = WavFile::read_from(&mut input()?, Default::default()).ok()?;
+            let codec = match wav.properties().format() {
+                WavFormat::PCM => Some("PCM"),
+                WavFormat::IEEE_FLOAT => Some("PCM Float"),
+                _ => None,
+            };
+            Some((wav.into(), codec))
+        }
+        "m4a" | "mp4" => {
+            let mp4 = Mp4File::read_from(&mut input()?, Default::default()).ok()?;
+            let codec = match mp4.properties().codec() {
+                Mp4Codec::ALAC => Some("ALAC"),
+                Mp4Codec::AAC => Some("AAC"),
+                Mp4Codec::MP3 => Some("MP3"),
+                Mp4Codec::FLAC => Some("FLAC"),
+                _ => None,
+            };
+            Some((mp4.into(), codec))
+        }
+        _ => Some((Probe::open(path).ok()?.read().ok()?, None)),
+    }
 }
 fn disk_file(path: &Path, size: u64, mime: &str) -> DiskFile {
     DiskFile {
@@ -279,11 +320,20 @@ impl Index {
             album: String::new(),
             duration: 0.,
             replay_gain: ReplayGain::default(),
+            quality: Quality::default(),
             cover: self.artwork(path, dir),
             lrc,
         };
-        if let Ok(parsed) = Probe::open(path).and_then(|p| p.read()) {
-            track.duration = parsed.properties().duration().as_secs_f64();
+        if let Some((parsed, codec)) = audio_metadata(path) {
+            let properties = parsed.properties();
+            track.duration = properties.duration().as_secs_f64();
+            track.quality = Quality {
+                codec,
+                bitrate: properties.audio_bitrate().or(properties.overall_bitrate()),
+                sample_rate: properties.sample_rate(),
+                bits: properties.bit_depth(),
+                channels: properties.channels(),
+            };
             if let Some(tag) = parsed.primary_tag().or_else(|| parsed.first_tag()) {
                 track.replay_gain = ReplayGain::read(tag);
                 if let Some(t) = tag.title() {
@@ -501,6 +551,10 @@ mod tests {
         assert_eq!(t.title, "Track");
         assert_eq!(t.artist, "Artist");
         assert_eq!(t.duration, 1.0);
+        assert_eq!(t.quality.codec, Some("PCM"));
+        assert_eq!(t.quality.bits, Some(16));
+        assert_eq!(t.quality.sample_rate, Some(8000));
+        assert_eq!(t.quality.channels, Some(1));
         assert_eq!(t.lrc.as_deref(), Some("[00:00]Test"));
         let cover = t.cover.unwrap();
         assert_eq!(cover.mime, "image/png");

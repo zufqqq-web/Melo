@@ -1,3 +1,4 @@
+import { lineFill } from "./experience";
 import { tr } from "./i18n.js";
 import React, { useEffect, useRef, useState } from "react";
 import { useReadings } from "./readings";
@@ -35,6 +36,7 @@ const Lyrics = React.memo(function Lyrics({
   audio,
   playing,
   offset,
+  sweep,
 }) {
   const cacheLyrics = React.useEffectEvent(remember);
   const [automatic, update] = useState(null);
@@ -113,7 +115,15 @@ const Lyrics = React.memo(function Lyrics({
       const now = (media ? media.currentTime : time) - delay;
       const index = lyricIndex(lines, now);
       if (index !== active) setActive(index);
-      else if (words && row) {
+      else if (sweep && row && lines[active]) {
+        const part = lineFill(
+          lines[active],
+          lines[active + 1],
+          now,
+          (media?.duration || track.duration) - delay,
+        );
+        row.style.setProperty("--sweep", part * 100 + "%");
+      } else if (words && row) {
         words.forEach((word, i) => {
           const span = row.children[i];
           if (!span) return;
@@ -127,7 +137,17 @@ const Lyrics = React.memo(function Lyrics({
     }
     sync();
     return () => cancelAnimationFrame(frame);
-  }, [lines, active, playing, time, delay, audio, track.file]);
+  }, [
+    lines,
+    active,
+    playing,
+    time,
+    delay,
+    audio,
+    track.file,
+    sweep,
+    track.duration,
+  ]);
 
   function resumeSync() {
     const el = list.current;
@@ -216,13 +236,17 @@ const Lyrics = React.memo(function Lyrics({
                 seek(line.time + delay);
               }}
             >
-              {active === i && line.words?.length
-                ? line.words.map((word, j) => (
-                    <span key={j} className="word">
-                      {word.text}
-                    </span>
-                  ))
-                : line.text}
+              {active === i && sweep ? (
+                <span className="lyric-sweep">{line.text}</span>
+              ) : active === i && line.words?.length ? (
+                line.words.map((word, j) => (
+                  <span key={j} className="word">
+                    {word.text}
+                  </span>
+                ))
+              ) : (
+                line.text
+              )}
               {readings?.[i] && <span className="reading">{readings[i]}</span>}
             </button>
           ))}

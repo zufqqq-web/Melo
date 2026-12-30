@@ -5,6 +5,7 @@ import { appearance } from "./Explore";
 import { useStored } from "./usePlayer";
 import { usePalette } from "./usePalette";
 import Spectrum from "./Spectrum";
+const PixelSnow = React.lazy(() => import("./PixelSnow"));
 const GlassEffects = React.lazy(() => import("./GlassEffects"));
 
 export function useDesign(track, cover, notify) {
@@ -85,6 +86,7 @@ export const Visuals = React.memo(function Visuals({
   graph,
   activate,
   design,
+  light,
 }) {
   return (
     <>
@@ -93,7 +95,24 @@ export const Visuals = React.memo(function Visuals({
         glass={glass}
         pending={!!track.cover && !artwork}
       />
-      {design.snow === true && !mini && <Snow />}
+      {design.dynamic && !mini && (
+        <div className="dynamic-art" aria-hidden="true">
+          <img
+            src={cover}
+            alt=""
+            style={{ animationPlayState: playing ? "running" : "paused" }}
+          />
+        </div>
+      )}
+      {design.snow === true &&
+        !mini &&
+        (design.snowStyle === "pixel" ? (
+          <React.Suspense fallback={null}>
+            <PixelSnow light={light} />
+          </React.Suspense>
+        ) : (
+          <Snow />
+        ))}
       {glass && (
         <React.Suspense fallback={null}>
           <GlassEffects page={page} menu={menu} mini={mini} playing={playing} />

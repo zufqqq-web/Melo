@@ -26,8 +26,16 @@ test("equalizer routes the media through each band and restores unity gain", () 
           this.value = value;
         },
       },
-      frequency: {},
-      Q: {},
+      frequency: {
+        setTargetAtTime(v) {
+          this.value = v;
+        },
+      },
+      Q: {
+        setTargetAtTime(v) {
+          this.value = v;
+        },
+      },
     };
     nodes.push(node);
     return node;
@@ -50,10 +58,11 @@ test("equalizer routes the media through each band and restores unity gain", () 
       }
     };
     const graph = equalizer(source);
-    const [trim, ...filters] = nodes.slice(0, -1);
+    const [trim, ...filters] = nodes.slice(0, 8);
+    const parametric = nodes.slice(8, -1);
     assert.equal(source.next, graph.input(source));
     assert.equal(source.next.next, trim);
-    [trim, ...filters].forEach((node, i, chain) =>
+    [trim, ...filters, ...parametric].forEach((node, i, chain) =>
       assert.equal(node.next, chain[i + 1] || output),
     );
     assert.deepEqual(
@@ -61,14 +70,21 @@ test("equalizer routes the media through each band and restores unity gain", () 
       bands,
     );
     const routes = new Set([output]);
-    const last = filters.at(-1);
+    const last = parametric.at(-1);
     last.connect = (node) => routes.add(node);
     last.disconnect = (node) => routes.delete(node);
     const branch = graph.spectrum();
     assert.deepEqual([...routes], [output, branch.analyser]);
     branch.disconnect();
     assert.deepEqual([...routes], [output]);
-    graph.set(presets.Бас);
+    graph.set(presets.Бас, [
+      { hz: 56, q: 2, db: 4 },
+      { hz: 600, q: 0.6, db: -3 },
+      { hz: 6500, q: 4, db: 0 },
+    ]);
+    assert.equal(parametric[0].frequency.value, 56);
+    assert.equal(parametric[1].Q.value, 0.6);
+    assert.equal(parametric[1].gain.value, -3);
     assert.deepEqual(
       filters.map((f) => f.gain.value),
       presets.Бас,

@@ -33,7 +33,14 @@ export function useDiscord(audio, track, playing, notify) {
       clearTimeout(timer);
       timer = setTimeout(sync, 180);
     }
-    const events = ["playing", "pause", "seeked", "durationchange", "ended"];
+    const events = [
+      "playing",
+      "pause",
+      "seeked",
+      "ratechange",
+      "durationchange",
+      "ended",
+    ];
     events.forEach((name) => a.addEventListener(name, schedule));
     schedule();
     return () => {

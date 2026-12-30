@@ -83,6 +83,14 @@ export async function readTrack(file) {
     artist: common.artist || artist,
     album: common.album,
     duration: format.duration || 0,
+    quality: {
+      bitrate: format.bitrate ? Math.round(format.bitrate / 1000) : undefined,
+      sampleRate: format.sampleRate,
+      bits: format.bitsPerSample,
+      channels: format.numberOfChannels,
+      codec: format.codec,
+      lossless: format.lossless,
+    },
     replayGain: {
       trackGain: common.replayGainTrackGain?.dB,
       trackPeak: common.replayGainTrackPeak?.ratio,
