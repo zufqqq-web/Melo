@@ -1,6 +1,7 @@
+import { albumCovers } from "./collectionTools.js";
 export function mergeBatch(current, incoming, original, explicitLyrics) {
   const live = new Map(current.map((t) => [t.id, t]));
-  return incoming.flatMap((item) => {
+  const changed = incoming.flatMap((item) => {
     const before = original.get(item.id),
       now = live.get(item.id);
     if (!now) return before ? [] : [item];
@@ -18,6 +19,8 @@ export function mergeBatch(current, incoming, original, explicitLyrics) {
             "lrc",
             "cover",
             "selectedLyrics",
+            "motionCover",
+            "translation",
           ].includes(key))
       )
         next[key] = now[key];
@@ -34,6 +37,13 @@ export function mergeBatch(current, incoming, original, explicitLyrics) {
     }
     return [next];
   });
+  const updates = new Map(changed.map((t) => [t.id, t]));
+  for (const t of albumCovers([
+    ...current.filter((t) => !updates.has(t.id)),
+    ...changed,
+  ]))
+    updates.set(t.id, t);
+  return [...updates.values()];
 }
 
 export function createLibrary(write, erase, publish) {

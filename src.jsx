@@ -1,3 +1,5 @@
+import { useWindows } from "./Windows";
+import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ToolDialog, usePlaybackTools } from "./PlaybackTools";
 import { useDesktopLyrics } from "./useDesktopLyrics";
 import { rateFor } from "./experience";
@@ -215,6 +217,7 @@ function App() {
     audio,
     playing,
     sweep: design.sweep,
+    options: design.overlay,
     notify,
   });
   useSession(audio, q, writable, notify);
@@ -254,7 +257,26 @@ function App() {
       return () => clearTimeout(timer);
     }
   }, [msg]);
+  useWindows({ track, playing, toggle, step, notify, design, setDesign });
+  async function toggleFull() {
+    try {
+      if (desktop) {
+        const w = getCurrentWindow();
+        const next = !(await w.isFullscreen());
+        await w.setFullscreen(next);
+        expand(next);
+      } else if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch {
+      notify(tr("Полный экран недоступен"));
+    }
+  }
+  useEffect(() => {
+    if (mini) expand(false);
+  }, [mini]);
   usePlayerKeys({
+    full,
+    toggleFull,
     toggle,
     mini,
     toggleMini,
@@ -411,6 +433,7 @@ function App() {
       }}
     >
       <Visuals
+        palette={activeDesign.studio?.[activeDesign.theme]}
         light={activeDesign.mode === "light"}
         {...{
           cover,
@@ -550,17 +573,14 @@ function App() {
             label={tr("Полноэкранный режим")}
             cls="muted"
             size={19}
-            onClick={() =>
-              (full
-                ? document.exitFullscreen()
-                : document.documentElement.requestFullscreen()
-              ).catch(() => notify(tr("Полный экран недоступен")))
-            }
+            onClick={toggleFull}
           />
         </div>
       </header>
       <div className="workspace-host" hidden={page === "player" || mini}>
         <Workspace
+          store={store}
+          notify={notify}
           locale={locale}
           offsets={offsets}
           audio={audio}

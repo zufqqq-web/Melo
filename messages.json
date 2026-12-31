@@ -2183,5 +2183,215 @@
     "No results",
     "Hech narsa topilmadi",
     "Ештеңе табылмады"
+  ],
+  "Закрепить": [
+    "Pin",
+    "Mahkamlash",
+    "Бекіту"
+  ],
+  "Календарь прослушиваний": [
+    "Listening calendar",
+    "Tinglash taqvimi",
+    "Тыңдау күнтізбесі"
+  ],
+  "Обновлено": [
+    "Updated",
+    "Yangilandi",
+    "Жаңартылды"
+  ],
+  "Дубликаты и теги": [
+    "Duplicates and tags",
+    "Dublikatlar va teglar",
+    "Көшірмелер мен тегтер"
+  ],
+  "Только дубликаты": [
+    "Duplicates only",
+    "Faqat dublikatlar",
+    "Тек көшірмелер"
+  ],
+  "Выбрать все": [
+    "Select all",
+    "Hammasini tanlash",
+    "Барлығын таңдау"
+  ],
+  "Найти обложки в медиатеке": [
+    "Find covers in library",
+    "Kutubxonadan muqovalarni topish",
+    "Медиатекадан мұқаба іздеу"
+  ],
+  "Сохранить в Melo": [
+    "Save in Melo",
+    "Melo’da saqlash",
+    "Melo ішінде сақтау"
+  ],
+  "Пропущено": [
+    "Skipped",
+    "O‘tkazib yuborildi",
+    "Өткізілді"
+  ],
+  "Все папки": [
+    "All folders",
+    "Barcha jildlar",
+    "Барлық қалталар"
+  ],
+  "Папка плейлиста": [
+    "Playlist folder",
+    "Pleylist jildi",
+    "Плейлист қалтасы"
+  ],
+  "Не удалось обработать файл": [
+    "Could not process file",
+    "Faylni qayta ishlab bo‘lmadi",
+    "Файлды өңдеу мүмкін болмады"
+  ],
+  "Выберите изображение, MP4 или WebM до 32 МБ.": [
+    "Choose an image, MP4 or WebM up to 32 MB.",
+    "32 MB gacha rasm, MP4 yoki WebM tanlang.",
+    "32 МБ дейінгі сурет, MP4 немесе WebM таңдаңыз."
+  ],
+  "Фон этой палитры": [
+    "Palette background",
+    "Palitra foni",
+    "Палитра фоны"
+  ],
+  "Размытый цвет": [
+    "Soft solid",
+    "Xira rang",
+    "Бұлыңғыр түс"
+  ],
+  "Градиент": [
+    "Gradient",
+    "Gradiyent",
+    "Градиент"
+  ],
+  "Изображение": [
+    "Image",
+    "Rasm",
+    "Сурет"
+  ],
+  "Выбрать фон": [
+    "Choose image",
+    "Fon tanlash",
+    "Фон таңдау"
+  ],
+  "Цвет фона": [
+    "Background color",
+    "Fon rangi",
+    "Фон түсі"
+  ],
+  "Второй цвет": [
+    "Second color",
+    "Ikkinchi rang",
+    "Екінші түс"
+  ],
+  "Акцент": [
+    "Accent",
+    "Urg‘u",
+    "Екпін"
+  ],
+  "Заливка текста": [
+    "Lyrics fill",
+    "Matn rangi",
+    "Мәтін бояуы"
+  ],
+  "Размытие": [
+    "Blur",
+    "Xiralik",
+    "Бұлыңғырлық"
+  ],
+  "Непрозрачность": [
+    "Opacity",
+    "Xiralik darajasi",
+    "Мөлдірсіздік"
+  ],
+  "Скругление": [
+    "Corner radius",
+    "Burchak radiusi",
+    "Бұрыш радиусы"
+  ],
+  "Размытие строк": [
+    "Inactive line blur",
+    "Satrlar xiraligi",
+    "Жолдардың бұлыңғырлығы"
+  ],
+  "Преломление": [
+    "Refraction",
+    "Sinish",
+    "Сыну"
+  ],
+  "Блики": [
+    "Highlights",
+    "Yaltiroqlik",
+    "Жарқыл"
+  ],
+  "Шрифт интерфейса": [
+    "Interface font",
+    "Interfeys shrifti",
+    "Интерфейс қарпі"
+  ],
+  "Шрифт текста": [
+    "Lyrics font",
+    "Matn shrifti",
+    "Мәтін қарпі"
+  ],
+  "Перевод и цитата": [
+    "Translation and quote",
+    "Tarjima va iqtibos",
+    "Аударма және дәйексөз"
+  ],
+  "Дуэт": [
+    "Duet",
+    "Duet",
+    "Дуэт"
+  ],
+  "Перевод по строкам или LRC": [
+    "Translation by line or LRC",
+    "Satrma-satr tarjima yoki LRC",
+    "Жол бойынша аударма немесе LRC"
+  ],
+  "Цитата": [
+    "Quote",
+    "Iqtibos",
+    "Дәйексөз"
+  ],
+  "Вторая строка": [
+    "Second line",
+    "Ikkinchi satr",
+    "Екінші жол"
+  ],
+  "Следующая строка": [
+    "Next line",
+    "Keyingi satr",
+    "Келесі жол"
+  ],
+  "Перевод": [
+    "Translation",
+    "Tarjima",
+    "Аударма"
+  ],
+  "Проверь доступность трея и горячих клавиш": [
+    "Check tray and shortcut availability",
+    "Trey va tezkor tugmalarni tekshiring",
+    "Трей мен жылдам пернелерді тексеріңіз"
+  ],
+  "Закрывать в трей": [
+    "Close to tray",
+    "Treyga yopish",
+    "Трейге жасыру"
+  ],
+  "Глобальные клавиши": [
+    "Global shortcuts",
+    "Global tugmalar",
+    "Жаһандық пернелер"
+  ],
+  "Автозапуск": [
+    "Start with Windows",
+    "Avtomatik ishga tushirish",
+    "Автоматты іске қосу"
+  ],
+  "Автозапуск недоступен": [
+    "Startup unavailable",
+    "Avtomatik ishga tushirish mavjud emas",
+    "Автоматты іске қосу қолжетімсіз"
   ]
 }

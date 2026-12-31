@@ -1,6 +1,8 @@
 import React, { useEffect } from "react";
 export function usePlayerKeys({
   toggle,
+  full,
+  toggleFull,
   mini,
   toggleMini,
   focus,
@@ -18,6 +20,17 @@ export function usePlayerKeys({
   time,
 }) {
   const key = React.useEffectEvent((e) => {
+    if (
+      (e.code === "F11" || e.key === "F11") &&
+      !e.ctrlKey &&
+      !e.altKey &&
+      !e.metaKey &&
+      !e.shiftKey
+    ) {
+      e.preventDefault();
+      if (!e.repeat && !mini) toggleFull();
+      return;
+    }
     if (document.querySelector("dialog[open]")) return;
     if (e.code === "Space") {
       if (
@@ -35,6 +48,11 @@ export function usePlayerKeys({
       return;
     }
     if (e.key === "Escape") {
+      if (full) {
+        e.preventDefault();
+        toggleFull();
+        return;
+      }
       if (mini) {
         toggleMini();
         return;
@@ -54,7 +72,7 @@ export function usePlayerKeys({
     if (e.key === "ArrowLeft") seek(time - 5);
   });
   useEffect(() => {
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    window.addEventListener("keydown", key, true);
+    return () => window.removeEventListener("keydown", key, true);
   }, []);
 }

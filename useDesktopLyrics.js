@@ -1,3 +1,4 @@
+import { duet, translations } from "./verses";
 import { useState, useEffect, useRef } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { lyricIndex } from "./music";
@@ -10,6 +11,7 @@ export function useDesktopLyrics({
   audio,
   playing,
   sweep,
+  options,
   notify,
 }) {
   const [enabled, set] = useState(false);
@@ -29,6 +31,7 @@ export function useDesktopLyrics({
   const lines = track.selectedLyrics?.lines ?? local;
   useEffect(() => {
     if (!enabled) return;
+    const translated = translations(track.translation, lines);
     const channel = new BroadcastChannel("melo.desktop.lyrics");
     let previous = "";
     function send(force = false) {
@@ -37,7 +40,7 @@ export function useDesktopLyrics({
       const index = lines ? lyricIndex(lines, now) : -1;
       const line = lines?.[index],
         next = lines?.[index + 1];
-      const text = line?.text ?? track.title;
+      const text = line ? duet(line).text : track.title;
       const fill =
         sweep && line
           ? Math.round(
@@ -49,7 +52,17 @@ export function useDesktopLyrics({
         channel.postMessage({
           text,
           fill,
-          next: next?.text ?? (line ? "" : track.artist || ""),
+          options,
+          next:
+            options?.second === "none"
+              ? ""
+              : options?.second === "translation"
+                ? translated[index] || ""
+                : next
+                  ? duet(next).text
+                  : line
+                    ? ""
+                    : track.artist || "",
         });
       previous = key;
     }
@@ -70,6 +83,6 @@ export function useDesktopLyrics({
       media?.removeEventListener("seeked", sync);
       window.removeEventListener("pagehide", close);
     };
-  }, [enabled, track, offset, lines, audio, playing, sweep]);
+  }, [enabled, track, offset, lines, audio, playing, sweep, options]);
   return { enabled, toggle };
 }

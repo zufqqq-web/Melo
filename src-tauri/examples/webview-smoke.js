@@ -14,6 +14,24 @@
     await find(() => el(".play"));
     await delay(700);
     const a = el("audio");
+    const f11 = () =>
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "F11",
+          code: "F11",
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+    const fullscreen = () =>
+      window.__TAURI_INTERNALS__.invoke("plugin:window|is_fullscreen");
+    f11();
+    await delay(500);
+    result.fullscreen = await fullscreen();
+    f11();
+    await delay(500);
+    result.f11 = result.fullscreen && !(await fullscreen());
+
     result.restored = !!a.src;
     const checkpoint = sessionStorage.getItem("smoke-restore");
     if (checkpoint) {
@@ -209,6 +227,20 @@
         getComputedStyle(el(".now")).backdropFilter.includes("melo-lens-bar"),
     );
     const invoke = window.__TAURI_INTERNALS__.invoke;
+    await invoke("windows_options", { tray: true, keys: false });
+    await invoke("windows_options", { tray: false, keys: false });
+    result.tray = true;
+    try {
+      await invoke("now_playing", {
+        title: "Melo test",
+        artist: "Test",
+        playing: false,
+      });
+      result.smtc = true;
+    } catch (error) {
+      result.smtc = String(error);
+    }
+
     const rpc = await find(() => el(".discord-settings button"));
     if (rpc.getAttribute("aria-checked") !== "false" || !a.paused)
       throw Error("Discord default");
@@ -333,11 +365,11 @@
     await click(".snow-toggle");
     await find(() => !el(".snow") && !el(".pixel-winter"));
     result.pixelSnow = true;
-    await click(".spectrum-toggle");
+    await click(".design + details ~ .spectrum-toggle");
     await find(
       () => JSON.parse(localStorage.getItem("melo.design")).spectrum === false,
     );
-    await click(".spectrum-toggle");
+    await click(".design + details ~ .spectrum-toggle");
     await find(
       () => JSON.parse(localStorage.getItem("melo.design")).spectrum === true,
     );
@@ -530,6 +562,7 @@
         );
     result.lrclib = api?.status ?? "skipped";
     result.ok =
+      result.f11 &&
       result.range === 206 &&
       result.bytes === 32 &&
       result.asset &&

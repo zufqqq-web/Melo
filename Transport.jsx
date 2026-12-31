@@ -1,3 +1,4 @@
+import { useCover } from "./useCover";
 import { Waveform } from "./Waveform";
 import { Quality } from "./PlaybackTools";
 import React from "react";
@@ -46,6 +47,7 @@ export function Transport({
   playButton,
   toggle,
 }) {
+  const motion = useCover(track.motionCover);
   const control = (
     <Icon
       icon={playing ? Pause : Play}
@@ -76,6 +78,17 @@ export function Transport({
           }}
           alt={tr("Обложка трека")}
         />
+        {motion && playing && (
+          <video
+            key={motion}
+            muted
+            autoPlay
+            loop
+            playsInline
+            src={motion}
+            poster={cover}
+          />
+        )}
         <ChevronDown />
       </button>
       <div className="meta flex items-center justify-between gap-2">

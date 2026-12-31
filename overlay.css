@@ -32,7 +32,7 @@ main {
   color: transparent;
   background: linear-gradient(
     to right,
-    #fff var(--end, 100%),
+    var(--fill, white) var(--end, 100%),
     #ffffff63 calc(var(--end, 100%) + 3%)
   );
   background-clip: text;

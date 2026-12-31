@@ -1,3 +1,6 @@
+import { Calendar, Bulk, PlaylistTools } from "./LibraryTools";
+import { useStored } from "./usePlayer";
+import { Pin } from "lucide-react";
 import { smartGroups } from "./insights";
 import { Period, Wrapped } from "./Wrapped";
 import { trackIndex, filterTracks } from "./libraryState.js";
@@ -244,6 +247,7 @@ function Stats({ log, byId, launch }) {
   return (
     <>
       <Wrapped log={log} byId={byId} />
+      <Calendar log={log} />
       <div className="metrics">
         {metrics.map(([Icon, value, title]) => (
           <div key={title}>
@@ -292,6 +296,8 @@ function GroupRows({ items, children }) {
   );
 }
 function LibraryBrowser({
+  store,
+  notify,
   tracks,
   lists,
   setLists,
@@ -310,6 +316,8 @@ function LibraryBrowser({
     [deleting, ask] = useState(false),
     [query, search] = useState("");
   const byId = useMemo(() => trackIndex(tracks), [tracks]);
+  const [pins, setPins] = useStored("pinned", [], notify || (() => {}));
+  const [folder, setFolder] = useState("");
   const playlist = section === "lists";
   const [period, changePeriod] = useState("month");
   const [now, refresh] = useState(Date.now);
@@ -371,8 +379,19 @@ function LibraryBrowser({
     () =>
       group
         ? []
-        : groups.filter((g) => matches(g.title + " " + (g.subtitle || ""))),
-    [groups, group, needle],
+        : groups
+            .filter(
+              (g) =>
+                (!playlist || !folder || g.folder === folder) &&
+                matches(
+                  g.title + " " + (g.subtitle || "") + " " + (g.folder || ""),
+                ),
+            )
+            .sort(
+              (a, b) =>
+                Number(pins.includes(b.key)) - Number(pins.includes(a.key)),
+            ),
+    [groups, group, needle, folder, pins, playlist],
   );
   function open(k) {
     select(k);
@@ -390,7 +409,7 @@ function LibraryBrowser({
     const id = crypto.randomUUID();
     setLists([
       ...lists,
-      { key: id, title: name.trim(), ids: initial ? [initial.id] : [] },
+      { key: id, folder, title: name.trim(), ids: initial ? [initial.id] : [] },
     ]);
     open(id);
     edit(!initial);
@@ -422,6 +441,7 @@ function LibraryBrowser({
               aria-pressed={section === k}
               onClick={() => {
                 open(null);
+                setFolder("");
                 setSection(k);
               }}
             >
@@ -494,6 +514,23 @@ function LibraryBrowser({
                   {tr("Отмена ")}
                 </button>
               </div>
+            )}
+            {store && section === "tracks" && (
+              <Bulk tracks={subset} {...{ store, notify }} />
+            )}
+            {playlist && !initial && (
+              <PlaylistTools
+                {...{
+                  lists,
+                  setLists,
+                  tracks,
+                  notify,
+                  group,
+                  update,
+                  folder,
+                  setFolder,
+                }}
+              />
             )}
             {smart && (!group || key === "smart:fav") && (
               <div className="smart-period">
@@ -659,6 +696,7 @@ function LibraryBrowser({
                       key={g.key}
                       title={g.title}
                       caption={
+                        (g.folder ? "📁 " + g.folder + " · " : "") +
                         (g.smart ? tr("Умный плейлист") + " · " : "") +
                         (g.subtitle ? g.subtitle + " · " : "") +
                         tr("Треков · ") +
@@ -674,6 +712,16 @@ function LibraryBrowser({
                       }
                       onClick={() => open(g.key)}
                     >
+                      {!initial && (playlist || section === "albums") && (
+                        <button
+                          className="icon"
+                          aria-label={tr("Закрепить")}
+                          aria-pressed={pins.includes(g.key)}
+                          onClick={() => setPins(toggleTrack(pins, g.key))}
+                        >
+                          <Pin size={17} />
+                        </button>
+                      )}
                       {playlist && initial && (
                         <button
                           className="pill"

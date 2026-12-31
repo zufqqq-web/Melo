@@ -10,7 +10,7 @@ const surfaces = {
   menu: ".shell .menu",
 };
 
-function Lens({ name, selector, scene }) {
+function Lens({ name, selector, scene, power }) {
   const map = useRef(null);
   const id = "melo-lens-" + name;
   useLayoutEffect(() => {
@@ -59,7 +59,7 @@ function Lens({ name, selector, scene }) {
   }, [name, selector, scene]);
   // Separate the red and blue samples by less than one CSS pixel at
   // maximum bending. The flat center uses identical coordinates.
-  const strength = name === "tabs" ? 18 : 26;
+  const strength = ((name === "tabs" ? 18 : 26) * power) / 100;
   return (
     <filter
       id={id}
@@ -109,12 +109,13 @@ function Lens({ name, selector, scene }) {
   );
 }
 
-export default function GlassLenses({ page, mini, menu }) {
+export default function GlassLenses({ page, mini, menu, power }) {
   return (
     <svg width="0" height="0" className="glass-filter" aria-hidden="true">
       <defs>
         {Object.entries(surfaces).map(([name, selector]) => (
           <Lens
+            power={power}
             key={name}
             name={name}
             selector={selector}

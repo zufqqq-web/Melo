@@ -1,3 +1,6 @@
+import { OverlayOptions } from "./VerseTools";
+import { ThemeStudio } from "./ThemeStudio";
+import { WindowsOptions } from "./Windows";
 import { AudioChain, Parametric } from "./PlaybackTools";
 import { LegalSettings } from "./LegalSettings";
 import { Discord } from "./Discord";
@@ -231,9 +234,12 @@ function Preferences({
           ))}
         </div>
       </section>
+      {windowsDesktop && <WindowsOptions value={design} set={setDesign} />}
       <section>
         <h2>{tr("Оформление")}</h2>
         <Design value={design} set={setDesign} />
+        <ThemeStudio value={design} set={setDesign} />
+        {windowsDesktop && <OverlayOptions value={design} set={setDesign} />}
         <button
           type="button"
           role="switch"
@@ -451,6 +457,8 @@ export function Workspace(props) {
           <Preferences {...props} />
         ) : (
           <LibraryView
+            store={props.store}
+            notify={props.notify}
             key={view}
             locale={props.locale}
             start={page === "lists" ? "lists" : view}

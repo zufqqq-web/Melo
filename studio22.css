@@ -1,0 +1,219 @@
+.custom-wall {
+  position: fixed;
+  z-index: -1;
+  pointer-events: none;
+  opacity: 0.66;
+}
+[data-scheme="light"] .custom-wall {
+  opacity: 0.43;
+}
+.customize {
+  color: var(--ink);
+  margin: 14px 0;
+  min-width: 0;
+}
+.customize summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: var(--accent);
+  padding: 9px 0;
+}
+.adjust {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: repeat(auto-fit, minmax(min(164px, 100%), 1fr));
+  margin: 14px 0;
+}
+.adjust label {
+  display: flex;
+  gap: 8px;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+  font-size: 14px;
+}
+.adjust select,
+.adjust input:not([type="range"], [type="checkbox"]),
+.customize textarea,
+.folder-field {
+  background: var(--panel);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 7px 10px;
+  border: 1px solid var(--muted);
+  width: 100%;
+  min-height: 36px;
+}
+.adjust input[type="color"] {
+  cursor: pointer;
+}
+label.pill {
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+}
+label.pill input[type="file"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+label.pill:focus-within {
+  outline: 2px solid var(--accent);
+}
+.shell .lyrics,
+.shell .lyrics button {
+  font-family: var(--verse-font, inherit);
+}
+.shell .lyrics button:not(.current, :hover, :focus-visible) {
+  filter: var(--verse-blur, none);
+}
+.art video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+
+.shell .lyrics button[data-side="right"] {
+  text-align: right !important;
+  transform-origin: right;
+}
+.shell .lyrics button[data-side="left"] {
+  text-align: left !important;
+  transform-origin: left;
+}
+.shell .lyrics .word:is([data-state="singing"], [data-state="sung"]) {
+  color: var(--fill-color, var(--accent));
+}
+.interlude {
+  position: absolute;
+  bottom: 8%;
+  left: 46%;
+  pointer-events: none;
+  z-index: 3;
+}
+.interlude i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--fill-color, var(--accent));
+  margin: 3px;
+  animation: beat-dot 1.2s ease infinite;
+}
+.interlude i + i {
+  animation-delay: 0.16s;
+}
+.interlude i:last-child {
+  animation-delay: 0.32s;
+}
+[data-playing="false"] .interlude i {
+  animation-play-state: paused;
+}
+@keyframes beat-dot {
+  50% {
+    transform: translateY(-6px);
+    opacity: 0.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .interlude i {
+    animation: none;
+  }
+}
+
+.calendar {
+  display: grid;
+  grid-template-rows: repeat(7, 1fr);
+  grid-auto-flow: column;
+  gap: 3px;
+  overflow: auto;
+  padding: 4px 0 10px;
+}
+.calendar button {
+  background: var(--accent);
+  border-radius: 3px;
+  aspect-ratio: 1;
+  min-width: 8px;
+}
+.calendar button:hover {
+  opacity: 1 !important;
+}
+.mass-list {
+  max-height: 225px;
+  overflow: auto;
+  margin: 10px 0;
+}
+.mass-list label {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  height: 72px;
+  cursor: pointer;
+}
+.mass-list span,
+.mass-list small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mass-list small {
+  opacity: 0.62;
+}
+.mass-list input {
+  accent-color: var(--accent);
+}
+.group-head .folder-field {
+  width: auto;
+  max-width: 60%;
+}
+
+html[data-theme="material"] .shell:has(.custom-wall) .preferences > section,
+html[data-theme="material"] .shell:has(.custom-wall) .desk .shelf {
+  background: color-mix(
+    in srgb,
+    var(--surface) var(--card-opacity, 82%),
+    transparent
+  );
+  border-radius: var(--radius-panel);
+}
+.shell:has(.custom-wall) .desk .shelf {
+  padding: 16px;
+}
+.shell:has(.custom-wall) .custom-wall {
+  opacity: 0.45;
+}
+.shell:has(.custom-wall)[data-scheme="light"] .custom-wall {
+  opacity: 0.31;
+}
+.shell .customize .adjust input[type="color"] {
+  height: 36px;
+  border-radius: 14px;
+  background: var(--panel);
+  padding: 4px 8px;
+}
+.shell .customize input[type="color"]::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.shell .customize input[type="color"]::-webkit-color-swatch {
+  border-radius: 8px;
+  border: 1px solid var(--muted);
+}
+.shell .adjust label.pill {
+  flex-direction: row;
+  align-items: center;
+  align-self: end;
+  min-height: 40px;
+}
+.shell .customize .pill:not([aria-pressed="true"]) {
+  background: var(--panel);
+  color: var(--ink);
+}
+.mass-list .virtual-rows {
+  height: 224px;
+}

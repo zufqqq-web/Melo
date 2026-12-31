@@ -1,3 +1,4 @@
+import { VerseTools } from "./VerseTools";
 import { publicArt } from "./presence";
 import { TrackTheme } from "./TrackThemes";
 import { tr } from "./i18n.js";
@@ -123,6 +124,8 @@ export default function Studio({
     album: track.album || "",
     discordImage: track.discordImage || "",
     cover: track.cover,
+    motionCover: track.motionCover,
+    translation: track.translation || "",
     favorite: !!track.favorite,
     readingMode: track.readingMode || "auto",
     offsetMs: initialOffset,
@@ -156,6 +159,35 @@ export default function Studio({
     fail("");
     wait(true);
     try {
+      if (["video/mp4", "video/webm"].includes(file.type)) {
+        if (file.size > 32 * 1024 * 1024) throw Error();
+        const video = document.createElement("video"),
+          url = URL.createObjectURL(file);
+        try {
+          video.muted = true;
+          video.src = url;
+          await new Promise((resolve, reject) => {
+            video.onloadeddata = resolve;
+            video.onerror = reject;
+          });
+          const canvas = document.createElement("canvas");
+          canvas.width = 720;
+          canvas.height = Math.round(
+            (720 * video.videoHeight) / video.videoWidth,
+          );
+          canvas
+            .getContext("2d")
+            .drawImage(video, 0, 0, canvas.width, canvas.height);
+          const poster = await new Promise((r) =>
+            canvas.toBlob(r, "image/webp"),
+          );
+          if (!poster) throw Error();
+          update({ motionCover: file, cover: poster });
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+        return;
+      }
       if (
         !/^image\/(jpeg|png|webp|avif|gif|bmp)$/.test(file.type) ||
         file.size > 32 * 1024 * 1024
@@ -163,9 +195,9 @@ export default function Studio({
         throw Error();
       const bitmap = await createImageBitmap(file);
       bitmap.close();
-      update({ cover: file });
+      update({ cover: file, motionCover: null });
     } catch {
-      fail(tr("Выберите изображение JPG, PNG или WebP до 32 МБ."));
+      fail(tr("Выберите изображение, MP4 или WebM до 32 МБ."));
     } finally {
       wait(false);
     }
@@ -308,7 +340,7 @@ export default function Studio({
                   <input
                     type="file"
                     hidden
-                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp"
+                    accept="image/jpeg,image/png,image/webp,image/avif,image/gif,image/bmp,video/mp4,video/webm"
                     onChange={picture}
                     ref={image}
                   />
@@ -325,7 +357,7 @@ export default function Studio({
                     <button
                       type="button"
                       className="studio-remove"
-                      onClick={() => update({ cover: null })}
+                      onClick={() => update({ cover: null, motionCover: null })}
                     >
                       <Trash2 size={15} />
                       {tr("Убрать ")}
@@ -404,6 +436,7 @@ export default function Studio({
                   </button>
                 )}
               </div>
+              <VerseTools {...{ text, draft, update, fail }} />
               <textarea
                 aria-label={tr("Текст песни")}
                 ref={editor}
@@ -468,6 +501,7 @@ export default function Studio({
           close={() => pick(false)}
           choose={(cover) => {
             update({
+              motionCover: null,
               cover: isDiskFile(cover)
                 ? cover
                 : cover.slice(0, cover.size, cover.type),

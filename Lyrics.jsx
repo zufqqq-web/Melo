@@ -1,3 +1,4 @@
+import { duet, translations, interlude } from "./verses";
 import { lineFill } from "./experience";
 import { tr } from "./i18n.js";
 import React, { useEffect, useRef, useState } from "react";
@@ -93,10 +94,16 @@ const Lyrics = React.memo(function Lyrics({
         : poem.map((line) => ({ ...line, text: tr(line.text) })),
     [track],
   );
-  const lines = track.selectedLyrics
+  const raw = track.selectedLyrics
     ? result.lines
     : local || (!track.file ? demoLines : result?.lines);
 
+  const lines = React.useMemo(() => raw?.map(duet), [raw]);
+  const translated = React.useMemo(
+    () => translations(track.translation, lines),
+    [track.translation, lines],
+  );
+  const dots = useRef();
   const readings = useReadings(
     lines,
     result?.plain,
@@ -114,6 +121,10 @@ const Lyrics = React.memo(function Lyrics({
     function sync() {
       const now = (media ? media.currentTime : time) - delay;
       const index = lyricIndex(lines, now);
+      if (dots.current) {
+        const hide = !interlude(lines, index, now);
+        if (dots.current.hidden !== hide) dots.current.hidden = hide;
+      }
       if (index !== active) setActive(index);
       else if (sweep && row && lines[active]) {
         const part = lineFill(
@@ -197,7 +208,7 @@ const Lyrics = React.memo(function Lyrics({
     });
     resize.observe(el);
     return () => resize.disconnect();
-  }, [active, lines, readings, centered]);
+  }, [active, lines, readings, centered, translated]);
   function browse() {
     manualScroll.current = true;
   }
@@ -228,6 +239,7 @@ const Lyrics = React.memo(function Lyrics({
           {lines.map((line, i) => (
             <button
               key={i}
+              data-side={line.side}
               className={active === i ? "current" : ""}
               onClick={() => {
                 manualScroll.current = false;
@@ -247,9 +259,17 @@ const Lyrics = React.memo(function Lyrics({
               ) : (
                 line.text
               )}
+              {translated[i] && (
+                <span className="reading">{translated[i]}</span>
+              )}
               {readings?.[i] && <span className="reading">{readings[i]}</span>}
             </button>
           ))}
+        </div>
+        <div className="interlude" aria-hidden="true" hidden ref={dots}>
+          <i />
+          <i />
+          <i />
         </div>
         {direction && (
           <button
@@ -273,6 +293,9 @@ const Lyrics = React.memo(function Lyrics({
           {result.plain.split(/\r?\n/).map((line, i) => (
             <div key={i}>
               {line || " "}
+              {translated[i] && (
+                <span className="reading">{translated[i]}</span>
+              )}
               {readings?.[i] && <span className="reading">{readings[i]}</span>}
             </div>
           ))}

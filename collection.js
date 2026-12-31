@@ -96,6 +96,22 @@ export async function exportCollection(tracks, offsets, progress) {
         );
       await zip.add(audio, archiveReader(t.file));
       if (cover) await zip.add(cover, archiveReader(t.cover));
+      // Optional sidecars keep the v1 SQLite layout readable by older players.
+      if (t.translation)
+        await zip.add(
+          "Translations/" + n + ".txt",
+          archiveReader(new Blob([t.translation])),
+        );
+      if (t.motionCover) {
+        check(
+          ["video/mp4", "video/webm"].includes(t.motionCover.type) &&
+            t.motionCover.size <= 32 * MB,
+        );
+        await zip.add(
+          "Motion/" + n + "." + t.motionCover.type.slice(6),
+          archiveReader(t.motionCover),
+        );
+      }
       db.run("INSERT INTO tracks VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", [
         i,
         await uid(t),
@@ -218,7 +234,7 @@ export async function openCollection(files, existing) {
       for await (const e of zip.getEntriesGenerator()) {
         if (e.directory) continue;
         check(
-          entries.size < 25000 &&
+          entries.size < 40001 &&
             !e.encrypted &&
             e.uncompressedSize <= Math.max(MB, e.compressedSize * 200),
         );
@@ -299,7 +315,23 @@ export async function openCollection(files, existing) {
               type,
             });
           }
+          const n = String(r.position + 1).padStart(4, "0");
+          const translation = entries.get(root + "Translations/" + n + ".txt");
+          if (translation) check(translation.size <= 4 * MB);
+          let motionCover;
+          for (const ext of ["mp4", "webm"]) {
+            const entry = entries.get(root + "Motion/" + n + "." + ext);
+            if (!entry) continue;
+            check(!motionCover && entry.size <= 32 * MB);
+            motionCover = new Blob([await entry.read()], {
+              type: "video/" + ext,
+            });
+          }
           tracks.push({
+            motionCover,
+            translation: translation
+              ? await (await translation.read()).text()
+              : "",
             visual: current?.visual,
             id: current?.id ?? "melo:" + r.uid,
             order: current?.order ?? order + i,

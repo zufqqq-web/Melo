@@ -31,19 +31,46 @@ Interface languages: English · Русский · O‘zbekcha · Қазақша
 
 Local playback and local lyrics work offline. An internet connection is required to search LRCLIB and check for updates.
 
-## What's new
+## What's new in [Melo 2.2.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.2.0)
 
-### Melo 1.5.1
+### Theme Studio
 
-Individual track theme controls are now available directly in the track editor, with a preview and the option to cancel unsaved changes. Previously configured themes are preserved.
+1. In **Settings → Appearance**, select a palette and open **Theme Studio**. Try an image for Mint, a gradient for Iris and a soft solid for Sunset. Each palette remembers its own background.
+2. Set the accent and lyric fill colors, fonts, corner radius and blur. Liquid Glass also exposes refraction and highlight controls. A saved track theme can override the global palette while that track plays.
+3. Use **↓ .melo-theme** to export the selected palette, including its compressed background image. **↑ .melo-theme** replaces the selected palette. Export it first if you want to keep both versions.
 
-To change a track's theme, open the library, select the pencil icon next to a track and open the Theme tab.
+Open the pencil next to a track to choose an image, GIF or muted looping MP4/WebM cover up to 32 MB. Video playback depends on WebView2 codec support.
 
-### Melo 1.5.0
+### Lyrics and library
 
-- Apply a saved light or dark theme, one of five palettes or colors derived from a track's cover art.
-- In **Settings → Playback**, choose crossfade (0–10 seconds) or Gapless. Gapless schedules decoded tracks on a shared audio clock. Large files and late decoding fall back to ordinary transitions. Choose ReplayGain by track or album, or use ReplayGain with local RMS analysis for untagged tracks. Refresh folders to read existing tags.
-- The release introduces a selectable history of up to three recent library recovery snapshots in the current profile. Local snapshots are not an independent backup of your music files.
+- In the track editor, open **Lyrics → Translation and quote**. Paste one translation per line, preserving blank lines, or use LRC timestamps matching the original. Prefix duet lines with `A:` and `B:` after the timestamp. Select a line to save a PNG card.
+- Under **Desktop Lyrics**, choose a font, color, background opacity and second line. You can display your translation or the next line.
+- **Library → Tracks → Duplicates and tags** groups possible matches by title, artist and rounded duration. Only filled fields are applied to selected tracks. Changes stay in Melo. Cover matching uses local tracks with the same artist and album.
+- Pin albums and playlists, type a folder name inside a playlist, or filter by folder. M3U8 imports match library paths first, then unique filenames. Missing, ambiguous, remote and repeated entries are skipped. Exported lists can contain local paths.
+- **Library → Statistics** shows a listening calendar based on recorded days. Wrapped lets you export highlights as PNG. Discord Rich Presence is optional.
+
+### Windows controls
+
+| Shortcut | Action |
+| --- | --- |
+| F11 | Toggle fullscreen in the main window |
+| Esc | Exit fullscreen or close the current dialog |
+| Ctrl + Alt + Space | Play or pause |
+| Ctrl + Alt + ← / → | Previous or next track |
+
+Enable global shortcuts in **Settings → Windows** to use the Ctrl + Alt combinations outside Melo. Close to tray and launch at sign-in are separate switches. Use the tray menu to reopen or quit Melo. Media keys and taskbar preview buttons use the current queue.
+
+### Playback and backup
+
+- Choose crossfade or Gapless in **Settings → Playback**. Gapless schedules decoded tracks on a shared audio clock. Large files and late decoding can cause pauses. Refresh folders to read ReplayGain tags or enable local RMS analysis.
+- Melo keeps up to three local library snapshots. Keep a separate backup of your music.
+- Create an audio device profile under **Settings → Equalizer**. Set a correction for the current song or search for another track. Resetting a correction leaves the device delay and global track offset intact.
+- In **Settings → Lyrics and background**, switch between word highlighting and left-to-right fill. Timed words take priority over line timestamps. Untimed lyrics remain static. Windows can show synced lyrics in a movable overlay.
+- Open **Audio and timer** from the player menu. Set A, seek at least 250 ms ahead, then set B. Changing tracks resets the loop. The sleep timer fades audio during the final 15 seconds.
+- Settings include a dynamic background, a waveform seek bar and three parametric EQ bands per device profile. Speed control preserves pitch from 0.5× to 2×. Gapless requires 1×.
+- Refresh existing folders for format details. The Hi-Res badge denotes recognized lossless source files at 24 bits and 88.2 kHz or above. It does not certify device output.
+
+Choose Classic or Pixel under **Settings → Appearance → Falling snow**. Pixel snow dims behind lyrics, ignores the pointer and stays still when reduced motion is enabled.
 
 See the [release history](https://github.com/zufqqq-web/Melo/releases) for full notes.
 
@@ -102,13 +129,3 @@ Melo is actively being developed. If something is not working as expected, [open
 
 
 [Terms of Use](https://melo.marshub.uz/terms/?lang=en) · [Privacy Policy](https://melo.marshub.uz/privacy/?lang=en) · [Player License](https://melo.marshub.uz/license/?lang=en)
-
-## New in 2.1.0
-
-- Create an audio device profile under **Settings → Equalizer**. Set a correction for the current song or search for another track. Resetting a correction leaves the device delay and global track offset intact.
-- In **Settings → Lyrics and background**, switch between word highlighting and left-to-right fill. Timed words take priority over line timestamps. Untimed lyrics remain static. Windows can show synced lyrics in a movable overlay.
-- Open **Audio and timer** from the player menu. Set A, seek at least 250 ms ahead, then set B. Changing tracks resets the loop. The sleep timer fades audio during the final 15 seconds.
-- Settings include a dynamic background, a waveform seek bar and three parametric EQ bands per device profile. Speed control preserves pitch from 0.5× to 2×. Gapless requires 1×.
-- Refresh existing folders for format details. The Hi-Res badge denotes recognized lossless source files at 24 bits and 88.2 kHz or above. It does not certify device output.
-
-Choose Classic or Pixel under **Settings → Appearance → Falling snow**. Pixel snow dims behind lyrics, ignores the pointer and stays still when reduced motion is enabled.

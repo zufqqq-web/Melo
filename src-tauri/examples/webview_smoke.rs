@@ -1,14 +1,17 @@
 #[cfg(windows)]
 #[path = "../src/discord.rs"]
 mod discord;
+#[cfg(windows)]
+#[path = "../src/integration.rs"]
+mod integration;
 // Opt-in WebView2 integration test. Uses a separate app identifier and silent WAV.
 #[path = "../src/library.rs"]
 mod library;
-#[path = "../src/overlay.rs"]
-mod overlay;
 #[cfg(windows)]
 #[path = "../src/output.rs"]
 mod output;
+#[path = "../src/overlay.rs"]
+mod overlay;
 use tauri::{Manager, webview::PageLoadEvent};
 use tauri_plugin_store::StoreExt;
 
@@ -27,7 +30,7 @@ fn phase(name: String) {
 
 fn main() {
     let mut context = tauri::generate_context!();
-    context.config_mut().identifier = "app.melo.smoketest.exp21".into();
+    context.config_mut().identifier = "app.melo.smoketest.exp22".into();
     context.config_mut().app.windows[0].visible = std::env::var_os("MELO_SNOW_TEST").is_some();
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
@@ -36,6 +39,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             #[cfg(windows)]
             output::audio_output,
+#[cfg(windows)] integration::windows_options,
+#[cfg(windows)] integration::now_playing,
+#[cfg(windows)] integration::startup,
             #[cfg(windows)]
             discord::discord_presence,
             overlay::desktop_lyrics,
@@ -52,6 +58,7 @@ fn main() {
             {
                 app.manage(discord::Discord::default());
                 output::setup(app.handle());
+ let _=integration::setup(app.handle());
             }
             library::setup(app.handle()).map_err(std::io::Error::other)?;
             let root = app.path().app_local_data_dir()?.join("fixture");

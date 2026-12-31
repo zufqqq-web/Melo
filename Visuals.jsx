@@ -1,3 +1,5 @@
+import { paletteVars } from "./paletteStudio";
+import { Background } from "./ThemeStudio";
 import React, { useMemo } from "react";
 
 import { Backdrop } from "./PlayerParts";
@@ -28,6 +30,7 @@ export function useDesign(track, cover, notify) {
   const playerStyle = useMemo(
     () => ({
       ...appearance(activeDesign, theme),
+      ...paletteVars(activeDesign.studio?.[activeDesign.theme]),
       "--line-align": design.align,
     }),
     [activeDesign, theme],
@@ -87,15 +90,20 @@ export const Visuals = React.memo(function Visuals({
   activate,
   design,
   light,
+  palette,
 }) {
   return (
     <>
-      <Backdrop
-        cover={cover}
-        glass={glass}
-        pending={!!track.cover && !artwork}
-      />
-      {design.dynamic && !mini && (
+      {palette?.bg && palette.bg !== "auto" ? (
+        <Background p={palette} />
+      ) : (
+        <Backdrop
+          cover={cover}
+          glass={glass}
+          pending={!!track.cover && !artwork}
+        />
+      )}
+      {(!palette?.bg || palette.bg === "auto") && design.dynamic && !mini && (
         <div className="dynamic-art" aria-hidden="true">
           <img
             src={cover}
@@ -115,7 +123,13 @@ export const Visuals = React.memo(function Visuals({
         ))}
       {glass && (
         <React.Suspense fallback={null}>
-          <GlassEffects page={page} menu={menu} mini={mini} playing={playing} />
+          <GlassEffects
+            power={palette?.refraction ?? 100}
+            page={page}
+            menu={menu}
+            mini={mini}
+            playing={playing}
+          />
         </React.Suspense>
       )}
       {visualize && !mini && page === "player" && playing && track.file && (

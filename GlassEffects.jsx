@@ -16,7 +16,7 @@ export function Selection() {
   );
 }
 
-export default function GlassEffects({ page, menu, mini, playing }) {
+export default function GlassEffects({ page, menu, mini, playing, power }) {
   const reduced = useReducedMotion();
   useLayoutEffect(() => {
     // Press only the clicked control. No motion wrappers on virtualized rows.
@@ -77,5 +77,5 @@ export default function GlassEffects({ page, menu, mini, playing }) {
     );
     return () => pulse.stop();
   }, [playing, reduced]);
-  return <GlassLenses page={page} mini={mini} menu={menu} />;
+  return <GlassLenses power={power} page={page} mini={mini} menu={menu} />;
 }

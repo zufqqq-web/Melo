@@ -13,6 +13,14 @@ channel.onmessage = ({ data }) => {
     return;
   }
   if (typeof data.text !== "string") return;
+  const p = data.options || {};
+  line.style.fontFamily = p.font || "Segoe UI";
+  if (p.size) line.style.fontSize = p.size + "px";
+  line.style.setProperty("--fill", p.color || "white");
+  if (p.alpha != null)
+    document.querySelector("main").style.background =
+      "rgb(22 19 27 / " + p.alpha + "%)";
+  next.hidden = !data.next;
   if (line.textContent !== data.text) line.textContent = data.text;
   if (next.textContent !== data.next) next.textContent = data.next;
   line.style.setProperty("--end", data.fill + "%");

@@ -1,6 +1,8 @@
 use tauri::Manager;
 #[cfg(windows)]
 mod discord;
+#[cfg(windows)]
+mod integration;
 mod library;
 #[cfg(windows)]
 mod output;
@@ -20,6 +22,14 @@ pub fn run() {
             if window.label() == "main"
                 && matches!(event, tauri::WindowEvent::CloseRequested { .. })
             {
+                if integration::HIDE.load(std::sync::atomic::Ordering::Relaxed)
+                    && window.hide().is_ok()
+                {
+                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                        api.prevent_close();
+                    }
+                    return;
+                }
                 if let Some(overlay) = window.get_webview_window("desktop-lyrics") {
                     let _ = overlay.destroy();
                 }
@@ -31,6 +41,7 @@ pub fn run() {
             {
                 app.manage(discord::Discord::default());
                 output::setup(app.handle());
+                let _ = integration::setup(app.handle());
             }
             library::setup(app.handle()).map_err(std::io::Error::other)?;
             Ok(())
@@ -40,6 +51,12 @@ pub fn run() {
             updates::update_melo,
             #[cfg(windows)]
             output::audio_output,
+            #[cfg(windows)]
+            integration::windows_options,
+            #[cfg(windows)]
+            integration::now_playing,
+            #[cfg(windows)]
+            integration::startup,
             #[cfg(windows)]
             discord::discord_presence,
             overlay::desktop_lyrics,

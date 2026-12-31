@@ -160,6 +160,7 @@ export function useMini(notify) {
     try {
       if (mini) await restore();
       else {
+        if (await w.isFullscreen()) await w.setFullscreen(false);
         if (document.fullscreenElement) await document.exitFullscreen();
         const max = await w.isMaximized();
         if (max) await w.unmaximize();

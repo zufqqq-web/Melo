@@ -37,3 +37,5 @@ coverage/
 .DS_Store
 Thumbs.db
 Desktop.ini
+
+/release-2.2.0/
