@@ -1,4 +1,10 @@
 {
+  "Тема трека": ["Track theme","Trek mavzusi","Трек тақырыбы"],
+  "Настройки текста": ["Lyrics settings","Matn sozlamalari","Мәтін баптаулары"],
+  "Интервал между строками": ["Line gap","Satrlar oralig‘i","Жолдар аралығы"],
+  "Видимые строки": ["Visible lines","Ko‘rinadigan satrlar","Көрінетін жолдар"],
+  "Высота строки": ["Line height","Satr balandligi","Жол биіктігі"],
+  "Количество строк ограничено высотой окна. Перевод остаётся вместе со строкой.": ["The window height limits how many lines fit. Translations stay with their lines.","Satrlar soni oyna balandligiga bog‘liq. Tarjima o‘z satri bilan qoladi.","Жол саны терезе биіктігіне байланысты. Аударма өз жолымен бірге қалады."],
   "Свечение текста": ["Lyrics glow", "Matn porlashi", "Мәтін жарқылы"],
   "Оформление сохраняется отдельно для каждого стиля, режима и палитры.": ["Appearance is saved separately for each style, mode and palette.", "Har bir uslub, rejim va palitra uchun bezak alohida saqlanadi.", "Әр стиль, режим және палитра үшін безендіру бөлек сақталады."],
   "Авто · как в системе": ["Auto · follow system", "Avto · tizim bo‘yicha", "Авто · жүйедегідей"],

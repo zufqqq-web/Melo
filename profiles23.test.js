@@ -1,3 +1,4 @@
+import { lyricWindow } from "./verses.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { migrateDesign, patchTheme, resolveDesign } from "./themeProfiles.js";
@@ -135,4 +136,27 @@ test("10,000 tracks: import, indexing, search, virtualization, shuffle, recovery
   t.diagnostic(
     "In-memory workload: " + Math.round(performance.now() - start) + " ms",
   );
+});
+
+test("lyric window keeps the active row and fills both ends", () => {
+  for (let n = 1; n < 24; n++)
+    for (let limit = 0; limit <= 11; limit++)
+      for (let active = 0; active < n; active++) {
+        const [first, last] = lyricWindow(n, active, limit);
+        assert.ok(first >= 0 && first <= active && last > active && last <= n);
+        assert.equal(last - first, Math.min(limit || n, n));
+      }
+});
+test("lyrics layout survives export and rejects invalid ranges", () => {
+  const read = (palette) => parseTheme({ format: "melo-theme/1", palette });
+  const layout = { scale: 180, lyricGap: 0, lineCount: 1, lineHeight: 110 };
+  assert.deepEqual(read(layout), layout);
+  for (const bad of [
+    { lineCount: 1.5 },
+    { lineCount: 12 },
+    { lineHeight: 105 },
+    { lyricGap: -1 },
+    { lyricGap: 49 },
+  ])
+    assert.throws(() => read(bad));
 });

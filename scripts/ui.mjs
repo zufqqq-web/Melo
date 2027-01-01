@@ -151,6 +151,151 @@ try {
     });
   });
   assert.deepEqual(saved, ["[00:00.00]original a", "[00:00.00]Updated B"]);
+  // A track theme must follow the current song across every section.
+  await p.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const r = indexedDB.open("keyval-store");
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction("keyval", "readwrite");
+    const rows = tx.objectStore("keyval");
+    const request = rows.get("b");
+    request.onsuccess = () =>
+      rows.put(
+        {
+          ...request.result,
+          visual: { theme: "mint", mode: "dark" },
+          lrc: Array.from(
+            { length: 16 },
+            (_, i) => "[00:" + String(i).padStart(2, "0") + ".00]Line " + i,
+          ).join("\n"),
+        },
+        "b",
+      );
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = reject;
+    });
+    db.close();
+    const d = JSON.parse(localStorage.getItem("melo.design"));
+    localStorage.setItem(
+      "melo.design",
+      JSON.stringify({ ...d, theme: "sunset", mode: "dark" }),
+    );
+  });
+  await p.reload();
+  const mint = async () => {
+    await p.waitForSelector('.shell[data-palette="mint"]');
+    assert.equal(
+      await p
+        .locator(".shell")
+        .evaluate((e) => e.style.getPropertyValue("--accent")),
+      "#82e3c7",
+    );
+  };
+  await mint();
+  await p.click("[data-page=library]");
+  await p.click(".song-info button");
+  await mint();
+  await p.click('[aria-label="Ещё"]');
+  await p.click('.menu button:has-text("Настройки текста")');
+  const sheet = p.locator("dialog.sheet[open]");
+  await sheet.getByLabel("Видимые строки").fill("3");
+  await sheet.getByLabel("Интервал между строками").fill("32");
+  await sheet.getByLabel("Размер текста").fill("125");
+  await sheet.getByLabel("Высота строки").fill("145");
+  await p.keyboard.press("Escape");
+  await line.waitFor();
+  const visible = p.locator(".lyrics button:visible");
+  assert.equal(await visible.count(), 3);
+  assert.equal(
+    await line.evaluate((el) => getComputedStyle(el).paddingTop),
+    "16px",
+  );
+  assert.ok(
+    await p
+      .locator("main > .player")
+      .evaluate(
+        (el) =>
+          parseFloat(getComputedStyle(el).right) > 0 &&
+          el.getBoundingClientRect().left > 0,
+      ),
+  );
+  await p.click("[data-back]");
+  await mint();
+  for (const section of ["lists", "home", "settings"]) {
+    await p.click("[data-page=" + section + "]");
+    await mint();
+  }
+  await p.getByRole("button", { name: "Общая тема", exact: true }).click();
+  await p.waitForSelector('.shell[data-palette="sunset"]');
+  await p.click("[data-page=library]");
+  await mint();
+  await p.reload();
+  await mint();
+  await p.click(".song-info button");
+  await line.waitFor();
+  assert.equal(await visible.count(), 3);
+  await p.click("[data-back]");
+  await p.click("[data-page=settings]");
+  await p.getByLabel("Видимые строки").fill("1");
+  await p.click(".song-info button");
+  await line.waitFor();
+  assert.equal(await visible.count(), 1);
+  await p.locator(".lyrics").hover();
+  await p.mouse.wheel(0, 290);
+  await p.click(".sync-back");
+  await line.waitFor();
+  await p.click("[data-back]");
+  console.log(
+    "Mint override, navigation, lyrics layout, manual scroll and reload OK",
+  );
+  await p.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const r = indexedDB.open("keyval-store");
+      r.onsuccess = () => resolve(r.result);
+    });
+    const tx = db.transaction("keyval", "readwrite");
+    const rows = tx.objectStore("keyval");
+    const request = rows.get("b");
+    request.onsuccess = () =>
+      rows.put(
+        {
+          ...request.result,
+          selectedLyrics: { plain: "First\nSecond\nThird\nLast" },
+        },
+        "b",
+      );
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = reject;
+    });
+    db.close();
+  });
+  await p.setViewportSize({ width: 840, height: 650 });
+  await p.reload();
+  await mint();
+  await p.click(".song-info button");
+  await p.waitForSelector(".lyrics.plain > div:visible");
+  const plain = p.locator(".lyrics.plain > div:visible");
+  assert.equal(await plain.innerText(), "First");
+  await p.locator(".lyrics.plain").evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+  });
+  await p.waitForFunction(() =>
+    [...document.querySelectorAll(".plain > div")].some(
+      (el) =>
+        el.textContent === "Last" &&
+        getComputedStyle(el).visibility === "visible",
+    ),
+  );
+  assert.equal(await plain.innerText(), "Last");
+  assert.ok(
+    await p
+      .locator(".player")
+      .evaluate((el) => el.getBoundingClientRect().left > 0),
+  );
+  await p.setViewportSize({ width: 1100, height: 760 });
   // Keep the active file small and use synthetic metadata for a large library.
   await p.evaluate(async () => {
     const db = await new Promise((resolve) => {

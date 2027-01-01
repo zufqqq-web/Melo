@@ -1,0 +1,71 @@
+.lyric-settings {
+  margin-top: 22px;
+}
+.lyric-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.lyric-settings .lyric-heading h3 {
+  margin: 0;
+}
+.lyric-settings .sample {
+  display: grid;
+  gap: var(--lyric-gap, 12px);
+  line-height: var(--lyric-height, 1.32);
+  font-family: var(--verse-font, inherit);
+  margin: 14px 0 20px;
+  overflow-wrap: anywhere;
+}
+.lyric-option {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  margin: 14px 0 6px;
+  font-weight: 550;
+}
+.lyric-value {
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.lyric-option input {
+  grid-column: 1/-1;
+  width: 100%;
+}
+.lyric-settings small {
+  color: var(--secondary);
+  display: block;
+  line-height: 1.4;
+}
+.shell .sheet:has(.lyric-settings) {
+  width: min(490px, 94vw);
+}
+.sheet .lyric-settings {
+  margin-top: 0;
+}
+.sheet:has(.lyric-settings) .sheet-top {
+  margin-bottom: 0;
+}
+.sheet .lyric-heading {
+  justify-content: flex-end;
+}
+.lyrics > [data-outside] {
+  visibility: hidden;
+}
+
+/* Leave enough scroll space to bring even the first and last plain lines into view. */
+.lyric-frame:has(.plain[data-limited="true"]) {
+  container-type: size;
+}
+.lyrics.plain[data-limited="true"] {
+  padding-block: 45cqh 55cqh;
+}
+.lyric-settings .chips {
+  flex-wrap: wrap;
+}
+.lyrics > button,
+.lyrics.plain > div {
+  overflow-wrap: anywhere;
+}

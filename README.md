@@ -31,17 +31,25 @@ Interface languages: English · Русский · O‘zbekcha · Қазақша
 
 Local playback and local lyrics work offline. An internet connection is required to search LRCLIB and check for updates.
 
-## What's new in [Melo 2.3.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.3.0)
+## What's new in [Melo 2.4.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.4.0)
+
+Open **More → Lyrics settings** in the player or **Settings → Appearance**. Choose one line for a focused view, three to see the next lyric, or **Auto** to fill the available space. Translations and pronunciation hints stay with the original line.
+
+- Set text size from **60% to 180%**, the gap between lyrics from **0 to 48 px** or Auto, and line height from **110% to 180%**.
+- Set a limit of **1 to 11 lines**. The window height determines how many fit. Scroll to browse and press **Sync** to return to the song.
+- Melo remembers the layout for each style, mode and palette. The settings travel with exported `.melo-theme` files.
+
+**Track themes now follow you across the app.** If your song uses Mint, the library, playlists and settings stay Mint too. Choose **Default theme** in Settings to preview your usual colors. Leaving Settings brings back the track theme.
+
+The cover and playback controls sit a little farther left in the expanded desktop player.
+
+## Customizing Melo
 
 **Auto · follow system** switches between light and dark themes with Windows. Each of the six palettes has its own settings in both modes for Material and Liquid Glass, giving you **24 independent combinations**.
 
 1. Choose a style, dark mode and the Mint palette. Set a gradient in **Settings → Appearance → Theme Studio**.
 2. Switch to light mode and choose a photo. Select **Auto · follow system**. Melo restores the matching background, fonts, snow and spectrum as Windows changes modes.
 3. In **Settings → Lyrics and background**, toggle **Lyrics glow** for the player and desktop overlay. Word timing works either way.
-
-Your existing palettes stay with the style and mode you last used. Settings previews your general theme even when the current track has a theme of its own.
-
-## Customizing Melo
 
 ### Theme Studio
 

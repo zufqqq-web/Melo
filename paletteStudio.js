@@ -32,7 +32,10 @@ export function parseTheme(data) {
     refraction: 180,
     shine: 100,
     soft: 6,
-    scale: 150,
+    scale: 180,
+    lyricGap: 48,
+    lineHeight: 180,
+    lineCount: 11,
   })) {
     if (p[key] !== undefined) {
       if (!Number.isFinite(p[key]) || p[key] < 0 || p[key] > max) throw Error();
@@ -56,7 +59,9 @@ export function parseTheme(data) {
       out[key] = p[key];
     }
   }
-  if (out.scale != null && out.scale < 70) throw Error();
+  if (out.scale != null && out.scale < 60) throw Error();
+  if (out.lineHeight != null && out.lineHeight < 110) throw Error();
+  if (out.lineCount != null && !Number.isInteger(out.lineCount)) throw Error();
   if (p.image !== undefined) {
     if (
       typeof p.image !== "string" ||
@@ -71,6 +76,11 @@ export function parseTheme(data) {
 }
 export function paletteVars(p = {}) {
   const vars = {};
+  if (p.lyricGap != null) {
+    vars["--lyric-gap"] = p.lyricGap + "px";
+    vars["--reading-bottom"] = "0px";
+  }
+  if (p.lineHeight != null) vars["--lyric-height"] = p.lineHeight / 100;
   if (p.accent) {
     const [r, g, b] = p.accent
       .slice(1)

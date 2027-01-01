@@ -1,3 +1,4 @@
+import { LyricsSettings } from "./LyricsSettings";
 import { Calendar, Bulk, PlaylistTools } from "./LibraryTools";
 import { useStored } from "./usePlayer";
 import { Pin } from "lucide-react";
@@ -113,43 +114,7 @@ export function Design({ value, choose, change }) {
     <div className="design">
       <h3>{tr("Цветовая тема")}</h3>
       <Swatches theme={value.theme} choose={choose} />
-      <div className="sample" style={{ textAlign: value.align || "left" }}>
-        <div>{tr("Тают крыши вдали")}</div>
-        <b>{tr("Солнце тонет в волнах")}</b>
-        <div>{tr("Небо цвета огня")}</div>
-      </div>
-      <h3>
-        {tr("Размер текста · ")}
-        {value.scale}%
-      </h3>
-      <input
-        type="range"
-        min="70"
-        max="150"
-        step="5"
-        aria-label={tr("Размер текста")}
-        value={value.scale}
-        style={{ "--p": (value.scale - 70) / 0.8 + "%" }}
-        onChange={(e) => change({ scale: +e.target.value })}
-      />
-      <h3>{tr("Расположение текста")}</h3>
-      <div className="chips">
-        {[
-          ["", tr("Авто")],
-          ["left", tr("Слева")],
-          ["center", tr("По центру")],
-          ["right", tr("Справа")],
-        ].map(([align, name]) => (
-          <button
-            className="pill"
-            key={name}
-            aria-pressed={value.align === align}
-            onClick={() => change({ align })}
-          >
-            {name}
-          </button>
-        ))}
-      </div>
+      <LyricsSettings value={value} change={change} />
     </div>
   );
 }

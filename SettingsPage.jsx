@@ -23,6 +23,8 @@ export default function Preferences({
   design,
   setDesign,
   activeDesign,
+  previewGeneral,
+  setPreviewGeneral,
   eq,
   setEq,
   profiles,
@@ -36,6 +38,7 @@ export default function Preferences({
   runUpdate,
   updating,
 }) {
+  const trackTheme = !!track.visual && !previewGeneral;
   const change = (patch) =>
     setDesign((d) => patchTheme(d, activeDesign.key, patch));
   return (
@@ -68,6 +71,24 @@ export default function Preferences({
             </button>
           ))}
         </div>
+        {track.visual && (
+          <div role="group" aria-label={tr("Оформление")}>
+            <button
+              className="pill"
+              aria-pressed={trackTheme}
+              onClick={() => setPreviewGeneral(false)}
+            >
+              {tr("Тема трека")}
+            </button>
+            <button
+              className="pill"
+              aria-pressed={!trackTheme}
+              onClick={() => setPreviewGeneral(true)}
+            >
+              {tr("Общая тема")}
+            </button>
+          </div>
+        )}
         <div role="group" aria-label={tr("Тема")}>
           <span>{tr("Тема")}</span>
           {[
@@ -79,8 +100,14 @@ export default function Preferences({
               key={mode}
               data-scheme-choice={mode}
               className="pill"
-              aria-pressed={(design.mode || "dark") === mode}
-              onClick={() => setDesign({ ...design, mode })}
+              aria-pressed={
+                ((trackTheme && track.visual.mode) || design.mode || "dark") ===
+                mode
+              }
+              onClick={() => {
+                if (trackTheme && track.visual.mode) setPreviewGeneral(true);
+                setDesign({ ...design, mode });
+              }}
             >
               {title}
             </button>
@@ -97,7 +124,10 @@ export default function Preferences({
         </p>
         <Design
           value={activeDesign}
-          choose={(theme) => setDesign((d) => ({ ...d, theme }))}
+          choose={(theme) => {
+            if (trackTheme && track.visual.theme) setPreviewGeneral(true);
+            setDesign((d) => ({ ...d, theme }));
+          }}
           change={change}
         />
         <ThemeStudio value={activeDesign} set={setDesign} />

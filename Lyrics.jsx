@@ -1,4 +1,4 @@
-import { duet, translations, interlude } from "./verses";
+import { lyricWindow, duet, translations, interlude } from "./verses";
 import { lineFill } from "./experience";
 import { tr } from "./i18n.js";
 import React, { useEffect, useRef, useState } from "react";
@@ -38,6 +38,7 @@ const Lyrics = React.memo(function Lyrics({
   playing,
   offset,
   sweep,
+  layout,
 }) {
   const cacheLyrics = React.useEffectEvent(remember);
   const [automatic, update] = useState(null);
@@ -111,6 +112,38 @@ const Lyrics = React.memo(function Lyrics({
   );
   const delay = offset / 1000;
   const [active, setActive] = useState(-1);
+  const limit = layout?.lineCount;
+  const [browsing, setBrowsing] = useState(null);
+  const plain = React.useMemo(
+    () => result?.plain?.split(/\r?\n/),
+    [result?.plain],
+  );
+  React.useLayoutEffect(() => {
+    setBrowsing(null);
+    manualScroll.current = false;
+    setDirection(null);
+  }, [lines, plain, limit]);
+  const [first, last] = lyricWindow(
+    lines?.length ?? plain?.length ?? 0,
+    browsing ?? Math.max(active, 0),
+    limit,
+  );
+  function rowVisibility(i) {
+    return i < first || i >= last ? "" : undefined;
+  }
+  function followScroll(el) {
+    if (!limit || !el.children.length) return;
+    const mid = el.scrollTop + el.clientHeight * (centered ? 0.5 : 0.45);
+    let lo = 0,
+      hi = el.children.length - 1;
+    while (lo < hi) {
+      const index = (lo + hi) >> 1;
+      const row = el.children[index];
+      if (row.offsetTop + row.offsetHeight < mid) lo = index + 1;
+      else hi = index;
+    }
+    setBrowsing(lo);
+  }
   // Sample the media clock every frame. Only a line change needs a React render.
   React.useLayoutEffect(() => {
     if (!lines) return;
@@ -165,12 +198,22 @@ const Lyrics = React.memo(function Lyrics({
     const row = el?.children[Math.max(0, active)];
     if (!row) return;
     manualScroll.current = false;
+    setBrowsing(null);
     setDirection(null);
+    let top =
+      row.offsetTop +
+      row.offsetHeight / 2 -
+      el.clientHeight * (centered ? 0.5 : 0.45);
+    if (limit) {
+      const [a, b] = lyricWindow(lines.length, active, limit);
+      const head = el.children[a],
+        tail = el.children[b - 1];
+      const bottom = tail.offsetTop + tail.offsetHeight;
+      if (bottom - head.offsetTop <= el.clientHeight)
+        top = (head.offsetTop + bottom - el.clientHeight) / 2;
+    }
     el.scrollTo({
-      top:
-        row.offsetTop +
-        row.offsetHeight / 2 -
-        el.clientHeight * (centered ? 0.5 : 0.45),
+      top,
       behavior:
         el.dataset.ready &&
         !window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -181,12 +224,20 @@ const Lyrics = React.memo(function Lyrics({
   }
   function checkPosition() {
     const el = list.current;
-    const row = el?.children[active];
+    const row = el?.children[Math.max(0, active)];
     if (!manualScroll.current || !row) return;
+    if (limit) followScroll(el);
     const middle = row.offsetTop + row.offsetHeight / 2 - el.scrollTop;
     const edge = el.clientHeight * 0.1;
-    const side =
-      middle < edge ? "up" : middle > el.clientHeight - edge ? "down" : null;
+    const side = limit
+      ? middle < el.clientHeight / 2
+        ? "up"
+        : "down"
+      : middle < edge
+        ? "up"
+        : middle > el.clientHeight - edge
+          ? "down"
+          : null;
     setDirection(side);
     return side;
   }
@@ -208,7 +259,7 @@ const Lyrics = React.memo(function Lyrics({
     });
     resize.observe(el);
     return () => resize.disconnect();
-  }, [active, lines, readings, centered, translated]);
+  }, [active, lines, readings, centered, translated, layout]);
   function browse() {
     manualScroll.current = true;
   }
@@ -239,9 +290,11 @@ const Lyrics = React.memo(function Lyrics({
           {lines.map((line, i) => (
             <button
               key={i}
+              data-outside={rowVisibility(i)}
               data-side={line.side}
               className={active === i ? "current" : ""}
               onClick={() => {
+                setBrowsing(null);
                 manualScroll.current = false;
                 setDirection(null);
                 if (i === active) resumeSync();
@@ -289,9 +342,14 @@ const Lyrics = React.memo(function Lyrics({
   if (result?.plain)
     return (
       <div className="lyric-frame">
-        <div className="lyrics plain">
-          {result.plain.split(/\r?\n/).map((line, i) => (
-            <div key={i}>
+        <div
+          className="lyrics plain"
+          tabIndex={0}
+          data-limited={!!limit}
+          onScroll={(e) => followScroll(e.currentTarget)}
+        >
+          {plain.map((line, i) => (
+            <div key={i} data-outside={rowVisibility(i)}>
               {line || " "}
               {translated[i] && (
                 <span className="reading">{translated[i]}</span>

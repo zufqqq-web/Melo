@@ -82,7 +82,9 @@ function App() {
   const [view, setView] = useState("tracks");
   const [page, navigate] = useState("home");
   const [previous, back] = useState("home");
+  const [previewGeneral, setPreviewGeneral] = useState(false);
   function go(to, nextView = "tracks") {
+    setPreviewGeneral(false);
     if (to === "library" && page !== "player") setView(nextView);
     if (to !== "player") back(to);
     navigate(to);
@@ -150,7 +152,7 @@ function App() {
     playbackDesign,
     playerStyle,
     visualize,
-  } = useDesign(track, cover, notify, page === "settings");
+  } = useDesign(track, cover, notify, page === "settings" && previewGeneral);
   const profiles = useProfiles(notify);
   const [eq, setEq, activate, graph, baseEq] = useEqualizer(
     pair,
@@ -394,6 +396,7 @@ function App() {
       }
       data-mode={mode}
       data-scheme={activeDesign.mode === "light" ? "light" : "dark"}
+      data-palette={activeDesign.theme}
       data-fixed={activeDesign.theme !== "cover"}
       data-align={activeDesign.align}
       data-glow={activeDesign.glow}
@@ -545,6 +548,8 @@ function App() {
             launch,
             renderRow,
             activeDesign,
+            previewGeneral,
+            setPreviewGeneral,
             design,
             setDesign,
             eq,
@@ -676,6 +681,7 @@ function App() {
                       playing,
                       offset: lyricDelay,
                       sweep: !!activeDesign.sweep,
+                      layout: activeDesign.palette,
                     }}
                     time={track.file && playing ? 0 : time}
                     remember={rememberLyrics}

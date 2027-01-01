@@ -29,3 +29,13 @@ export function interlude(lines, index, now) {
   const end = line ? (line.end ?? line.words?.at(-1)?.end ?? line.time + 5) : 0;
   return next.time - end >= 3 && now >= end && now < next.time;
 }
+
+// Count a lyric, its translation and its pronunciation as one row.
+export function lyricWindow(total, active, limit) {
+  if (!limit || limit >= total) return [0, total];
+  const start = Math.max(
+    0,
+    Math.min(total - limit, active - Math.floor((limit - 1) / 2)),
+  );
+  return [start, start + limit];
+}

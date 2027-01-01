@@ -304,10 +304,10 @@ input::-moz-range-progress {
   font-size: clamp(23px, min(2.35vw, 3.8vh), 38px);
   letter-spacing: -0.035em;
   font-weight: 800;
-  line-height: 1.32;
+  line-height: var(--lyric-height, 1.32);
 }
 .lyrics button {
-  padding: clamp(8px, 1.35vh, 17px) 0;
+  padding: calc(var(--lyric-gap, clamp(16px, 2.7vh, 34px)) / 2) 0;
   width: 100%;
   color: color-mix(in srgb, var(--ink) 40%, transparent);
   transition:
@@ -654,8 +654,11 @@ input::-moz-range-progress {
   text-shadow: none;
   overflow-wrap: anywhere;
 }
+.plain > div + div {
+  margin-top: var(--lyric-gap, 0px);
+}
 .plain .reading {
-  margin-bottom: 1em;
+  margin-bottom: var(--reading-bottom, 1em);
   color: var(--secondary);
 }
 header .folder {
@@ -795,6 +798,10 @@ main {
   text-align: center;
 }
 @media (min-width: 801px) {
+  .shell:not(.mini-shell, [data-mode="2"]) main:not(.compact) > .player {
+    position: relative;
+    right: clamp(12px, 1.7vw, 28px);
+  }
   main:not(.compact) {
     align-items: center;
     margin: 0 auto;
