@@ -25,7 +25,8 @@ export function useImport({
   folder,
   lrc,
 }) {
-  async function add(files, fromFolder = false) {
+  const lyricTarget = React.useRef(null);
+  async function add(files, fromFolder = false, targetId = null) {
     if (!restored || importing.current || collection || backups.busy)
       return notify(tr("Дождитесь завершения загрузки"));
     const items = Array.from(files);
@@ -39,13 +40,13 @@ export function useImport({
     importing.current = true;
     setProgress(tr("Импорт музыки…"));
     try {
-      await importFiles(items, fromFolder);
+      await importFiles(items, fromFolder, targetId);
     } finally {
       importing.current = false;
       setProgress("");
     }
   }
-  async function importFiles(files, fromFolder) {
+  async function importFiles(files, fromFolder, targetId) {
     const all = Array.from(files),
       texts = all.filter((f) => /\.lrc$/i.test(f.name));
     const textFiles = new Set(texts);
@@ -113,14 +114,20 @@ export function useImport({
     }
     if (!fromFolder && sidecars.size) {
       const byName = new Map();
-      for (const t of tracks) {
-        const name = base(t.file);
-        if (!byName.has(name)) byName.set(name, t);
-      }
+      if (targetId == null)
+        for (const t of tracks) {
+          const name = base(t.file);
+          byName.set(name, byName.has(name) ? null : t);
+        }
       for (const file of sidecars.values()) {
         const t =
-          byName.get(base(file)) ||
-          (!songs.length && texts.length === 1 && track.file ? track : null);
+          targetId != null
+            ? existing.get(targetId)
+            : byName.has(base(file))
+              ? byName.get(base(file))
+              : !songs.length && texts.length === 1 && track.file
+                ? track
+                : null;
         const raw = await file.text();
         if (t && parseLrc(raw).length) {
           added.push({ ...t, lrc: raw, selectedLyrics: null });
@@ -178,12 +185,17 @@ export function useImport({
   const open = () => (desktop ? nativePick("files") : input.current.click());
 
   const upload = (e) => {
-    add(e.target.files, e.target === folder.current).catch(() =>
-      notify(tr("Ошибка чтения файла")),
-    );
+    add(
+      e.target.files,
+      e.target === folder.current,
+      e.target === lrc.current ? lyricTarget.current : null,
+    ).catch(() => notify(tr("Ошибка чтения файла")));
     e.target.value = "";
   };
-  const showLrc = () => (track.file ? lrc.current.click() : open());
-  const pickLrc = React.useCallback(() => lrc.current.click(), []);
+  const pickLrc = React.useCallback(() => {
+    lyricTarget.current = track.id;
+    lrc.current.click();
+  }, [track.id]);
+  const showLrc = () => (track.file ? pickLrc() : open());
   return { add, nativePick, open, upload, showLrc, pickLrc };
 }

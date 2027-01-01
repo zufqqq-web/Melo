@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { tr } from "./i18n.js";
-import { readLocal } from "./preferences";
+import { readSessionKey } from "./preferences";
 import { loadLibrary, usePreferences } from "./useLibrary";
 import { makeQueue, reconcile } from "./queueState";
 export function useSettings({
@@ -13,9 +13,33 @@ export function useSettings({
   setQ,
   resume,
 }) {
-  const [localPrefs] = useState(() => readLocal("melo.preferences", {}));
+  const [localPrefs] = useState(() =>
+    readSessionKey(
+      "melo.preferences",
+      {},
+      (v) =>
+        v &&
+        typeof v === "object" &&
+        !Array.isArray(v) &&
+        (v.volume == null ||
+          (Number.isFinite(v.volume) && v.volume >= 0 && v.volume <= 1)) &&
+        (v.repeat == null || [0, 1, 2].includes(v.repeat)) &&
+        (v.random == null || typeof v.random === "boolean"),
+    ),
+  );
   const preferences = localPrefs.value;
-  const [localOffsets] = useState(() => readLocal("melo.offsets", {}));
+  const [localOffsets] = useState(() =>
+    readSessionKey(
+      "melo.offsets",
+      {},
+      (v) =>
+        v &&
+        typeof v === "object" &&
+        !Array.isArray(v) &&
+        Object.values(v).every(Number.isFinite),
+    ),
+  );
+  const [sessionAccess, setAccess] = useState(null);
   const [writable, setWritable] = useState(false);
   const [restored, markRestored] = useState(false);
   const [folders, setFolders] = useState([]);
@@ -23,7 +47,12 @@ export function useSettings({
     [repeat, loop] = useState(preferences.repeat ?? 0),
     random = q.random;
   useEffect(() => {
-    if (!writable || sessionStorage.getItem("melo.restoring")) return;
+    if (
+      !restored ||
+      !localPrefs.writable ||
+      sessionStorage.getItem("melo.restoring")
+    )
+      return;
     try {
       localStorage.setItem(
         "melo.preferences",
@@ -34,8 +63,10 @@ export function useSettings({
           current: track.file ? track.id : preferences.current,
         }),
       );
-    } catch {}
-  }, [writable, volume, repeat, random, track.id]);
+    } catch {
+      notify(tr("Не удалось сохранить настройки Melo"));
+    }
+  }, [restored, volume, repeat, random, track.id]);
 
   const [offsets, setOffsets] = useState(localOffsets.value);
   const offset = offsets[track.id] ?? track.offsetMs ?? 0;
@@ -43,13 +74,18 @@ export function useSettings({
     setOffsets((old) => ({ ...old, [key]: ms }));
   }
   useEffect(() => {
-    if (!writable || sessionStorage.getItem("melo.restoring")) return;
+    if (
+      !restored ||
+      !localOffsets.writable ||
+      sessionStorage.getItem("melo.restoring")
+    )
+      return;
     try {
       localStorage.setItem("melo.offsets", JSON.stringify(offsets));
     } catch {
       notify(tr("Смещение действует до перезагрузки"));
     }
-  }, [writable, offsets]);
+  }, [restored, offsets]);
 
   const settings = usePreferences(
     writable,
@@ -64,7 +100,10 @@ export function useSettings({
   useEffect(() => {
     loadLibrary(notify)
       .then(({ settings, saved, roots, writable }) => {
-        setWritable(writable && localPrefs.writable && localOffsets.writable);
+        setWritable(
+          writable &&
+            (!!settings || (localPrefs.writable && localOffsets.writable)),
+        );
         if (settings) {
           level(settings.volume);
           loop(settings.repeat);
@@ -74,9 +113,25 @@ export function useSettings({
         setFolders(roots);
         store.replace(saved);
         const ids = saved.map((t) => t.id);
-        const session = readLocal("melo.queue", null);
-        const position = readLocal("melo.position", null);
-        if (!session.writable || !position.writable) setWritable(false);
+        const session = readSessionKey(
+          "melo.queue",
+          null,
+          (v) =>
+            v &&
+            [v.order, v.base, v.past, v.future].every(Array.isArray) &&
+            (v.title == null || typeof v.title === "string") &&
+            (v.random == null || typeof v.random === "boolean"),
+        );
+        const position = readSessionKey(
+          "melo.position",
+          null,
+          (v) =>
+            v &&
+            typeof v.id === "string" &&
+            Number.isFinite(v.time) &&
+            v.time >= 0,
+        );
+        setAccess({ queue: session.writable, position: position.writable });
         const restoredQueue = session.value?.order?.length
           ? reconcile(session.value, ids)
           : makeQueue(
@@ -100,7 +155,7 @@ export function useSettings({
     repeat,
     loop,
     random,
-    writable,
+    sessionAccess,
     restored,
     folders,
     setFolders,

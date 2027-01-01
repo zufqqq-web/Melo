@@ -1,3 +1,5 @@
+import { resolveDesign } from "./themeProfiles";
+import { paletteVars } from "./paletteStudio";
 import React from "react";
 import { tr } from "./i18n";
 import { appearance, Swatches } from "./Explore";
@@ -11,7 +13,11 @@ export function TrackTheme({
   artist,
   cover,
 }) {
-  const options = { ...design, ...visual };
+  const options = resolveDesign(
+    design,
+    visual,
+    matchMedia("(prefers-color-scheme: light)").matches,
+  );
   const palette = usePalette(cover);
   const change = (patch) => setVisual((old) => ({ ...old, ...patch }));
   return (
@@ -19,7 +25,10 @@ export function TrackTheme({
       <div
         className="theme-preview"
         data-scheme={options.mode || "dark"}
-        style={appearance(options, palette)}
+        style={{
+          ...appearance(options, palette),
+          ...paletteVars(options.palette),
+        }}
       >
         <img src={cover} alt="" />
         <div>
@@ -30,15 +39,19 @@ export function TrackTheme({
       </div>
       <Swatches theme={options.theme} choose={(theme) => change({ theme })} />
       <div className="chips studio-theme">
-        {["dark", "light"].map((mode) => (
+        {["dark", "light", "auto"].map((mode) => (
           <button
             type="button"
             key={mode}
             className="pill"
-            aria-pressed={mode === (options.mode || "dark")}
+            aria-pressed={mode === (visual?.mode || design.mode || "dark")}
             onClick={() => change({ mode })}
           >
-            {mode === "dark" ? tr("Тёмная") : tr("Светлая")}
+            {mode === "auto"
+              ? tr("Авто · как в системе")
+              : mode === "dark"
+                ? tr("Тёмная")
+                : tr("Светлая")}
           </button>
         ))}
         <button

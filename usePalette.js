@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { coverTheme } from "./theme";
 
 export function usePalette(cover) {
   const [result, set] = useState(null);
@@ -7,15 +6,18 @@ export function usePalette(cover) {
     if (cover === "/sunset.png") return;
     const image = new Image();
     image.crossOrigin = "anonymous";
-    image.onload = () => {
+    let live = true;
+    image.onload = async () => {
       try {
-        set({ cover, palette: coverTheme(image) });
+        const { coverTheme } = await import("./theme");
+        if (live) set({ cover, palette: coverTheme(image) });
       } catch {
-        set(null);
+        if (live) set(null);
       }
     };
     image.src = cover;
     return () => {
+      live = false;
       image.onload = null;
     };
   }, [cover]);

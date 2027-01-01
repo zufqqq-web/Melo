@@ -108,12 +108,11 @@ export function Sheet({ title, close, children }) {
     </dialog>
   );
 }
-export function Design({ value, set }) {
-  const change = (data) => set({ ...value, ...data });
+export function Design({ value, choose, change }) {
   return (
     <div className="design">
       <h3>{tr("Цветовая тема")}</h3>
-      <Swatches theme={value.theme} choose={(theme) => change({ theme })} />
+      <Swatches theme={value.theme} choose={choose} />
       <div className="sample" style={{ textAlign: value.align || "left" }}>
         <div>{tr("Тают крыши вдали")}</div>
         <b>{tr("Солнце тонет в волнах")}</b>

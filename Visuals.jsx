@@ -1,3 +1,4 @@
+import { migrateDesign, resolveDesign } from "./themeProfiles";
 import { paletteVars } from "./paletteStudio";
 import { Background } from "./ThemeStudio";
 import React, { useMemo } from "react";
@@ -10,33 +11,61 @@ import Spectrum from "./Spectrum";
 const PixelSnow = React.lazy(() => import("./PixelSnow"));
 const GlassEffects = React.lazy(() => import("./GlassEffects"));
 
-export function useDesign(track, cover, notify) {
+export function useDesign(track, cover, notify, preview) {
   const theme = usePalette(cover);
-  const [design, setDesign] = useStored(
+  const [stored, save] = useStored(
     "design",
     { theme: "cover", scale: 100, align: "" },
     notify,
   );
+  const design = useMemo(() => migrateDesign(stored), [stored]);
+  const setDesign = React.useCallback(
+    (change) =>
+      save((old) =>
+        typeof change === "function" ? change(migrateDesign(old)) : change,
+      ),
+    [save],
+  );
+  const media = useMemo(() => matchMedia("(prefers-color-scheme: light)"), []);
+  const [systemLight, setLight] = React.useState(media.matches);
+  React.useEffect(() => {
+    const sync = () => setLight(media.matches);
+    media.addEventListener("change", sync);
+    sync();
+    return () => media.removeEventListener("change", sync);
+  }, [media]);
   const glass = design.style === "glass";
+  const playbackDesign = useMemo(
+    () => resolveDesign(design, track.visual, systemLight),
+    [design, track.visual, systemLight],
+  );
+  const activeDesign = useMemo(
+    () => (preview ? resolveDesign(design, null, systemLight) : playbackDesign),
+    [design, playbackDesign, systemLight, preview],
+  );
   React.useLayoutEffect(() => {
     document.documentElement.dataset.theme = glass ? "glass" : "material";
     document.documentElement.style.background =
-      design.mode === "light" ? "#fffbf8" : "#181413";
-  }, [glass, design.mode]);
-  const activeDesign = useMemo(
-    () => ({ ...design, ...track.visual }),
-    [design, track.visual],
-  );
+      activeDesign.mode === "light" ? "#fffbf8" : "#181413";
+  }, [glass, activeDesign.mode]);
   const playerStyle = useMemo(
     () => ({
       ...appearance(activeDesign, theme),
-      ...paletteVars(activeDesign.studio?.[activeDesign.theme]),
-      "--line-align": design.align,
+      ...paletteVars(activeDesign.palette),
+      "--line-align": activeDesign.align,
     }),
     [activeDesign, theme],
   );
-  const visualize = design.spectrum !== false;
-  return { design, setDesign, glass, activeDesign, playerStyle, visualize };
+  const visualize = activeDesign.spectrum !== false;
+  return {
+    design,
+    playbackDesign,
+    setDesign,
+    glass,
+    activeDesign,
+    playerStyle,
+    visualize,
+  };
 }
 const Snow = React.memo(function Snow() {
   const layer = React.useRef(null);

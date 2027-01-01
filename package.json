@@ -1,10 +1,11 @@
 {
   "name": "md3",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "",
   "scripts": {
-    "test": "node --test studio22.test.js experience.test.js audio2.test.js lensMap.test.js profiles.test.js i18n.test.js libraryState.test.js music.test.js listening.test.js playback.test.js queueState.test.js insights.test.js scripts/update.test.mjs",
+    "test": "node --test profiles23.test.js studio22.test.js experience.test.js audio2.test.js lensMap.test.js profiles.test.js i18n.test.js libraryState.test.js music.test.js listening.test.js playback.test.js queueState.test.js insights.test.js scripts/update.test.mjs",
     "update:pack": "node scripts/update.mjs",
+    "test:ui": "node scripts/ui.mjs",
     "dev": "vite",
     "build": "vite build",
     "tauri:dev": "node scripts/tauri.mjs dev",
@@ -39,6 +40,7 @@
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.13.1",
+    "playwright-core": "^1.66.1",
     "prettier": "^3.10.3"
   }
 }

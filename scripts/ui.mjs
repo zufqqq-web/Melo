@@ -1,0 +1,218 @@
+// Run after npm run build with playwright-core and Microsoft Edge installed.
+import { chromium } from "playwright-core";
+import assert from "node:assert/strict";
+import { preview } from "vite";
+const server = await preview({
+  preview: { port: 4183, host: "127.0.0.1", strictPort: true },
+});
+let browser;
+try {
+  browser = await chromium.launch({ channel: "msedge", headless: true });
+  const p = await browser.newPage({
+    colorScheme: "dark",
+    viewport: { width: 1100, height: 760 },
+  });
+  const errors = [];
+  p.on("pageerror", (e) => {
+    console.error(e);
+    errors.push(e.message);
+  });
+  p.setDefaultTimeout(8000);
+  await p.route("https://**/*", (r) => r.abort());
+  await p.goto("http://127.0.0.1:4183");
+  await p.waitForSelector(".shell");
+  await p.evaluate(async () => {
+    localStorage.setItem("melo.position", "{");
+    localStorage.setItem("melo.queue", "{");
+    localStorage.setItem(
+      "melo.preferences",
+      JSON.stringify({ current: "b", volume: 0.6 }),
+    );
+    localStorage.setItem(
+      "melo.design",
+      JSON.stringify({
+        theme: "cover",
+        scale: 105,
+        studio: { cover: { bg: "gradient" } },
+      }),
+    );
+    const db = await new Promise((resolve, reject) => {
+      const req = indexedDB.open("keyval-store");
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+    const tx = db.transaction("keyval", "readwrite");
+    const rows = tx.objectStore("keyval");
+    const bytes = new Uint8Array(16044);
+    const view = new DataView(bytes.buffer);
+    for (const [pos, str] of [
+      [0, "RIFF"],
+      [8, "WAVEfmt "],
+      [36, "data"],
+    ])
+      bytes.set(new TextEncoder().encode(str), pos);
+    for (const [pos, val] of [
+      [4, 16036],
+      [16, 16],
+      [24, 8000],
+      [28, 16000],
+      [40, 16000],
+    ])
+      view.setUint32(pos, val, true);
+    for (const [pos, val] of [
+      [20, 1],
+      [22, 1],
+      [32, 2],
+      [34, 16],
+    ])
+      view.setUint16(pos, val, true);
+    const file = new File([bytes], "Intro.wav", { type: "audio/wav" });
+    for (const id of ["a", "b"])
+      rows.put(
+        {
+          id,
+          title: "Intro " + id,
+          artist: "Test",
+          duration: 1,
+          file,
+          lrc: "[00:00.00]original " + id,
+        },
+        id,
+      );
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = reject;
+    });
+    db.close();
+  });
+  await p.reload();
+  await p.waitForSelector(".song-info:has-text('Intro b')");
+  await p.waitForFunction(
+    () =>
+      localStorage.getItem("melo.queue.invalid") === "{" &&
+      JSON.parse(localStorage.getItem("melo.queue")).current === "b",
+  );
+  await p.click("[data-page=settings]");
+  await p.click(".customize summary");
+  const bg = p.locator(".customize select").first();
+  assert.equal(await bg.inputValue(), "gradient");
+  const glow = p.getByRole("switch", { name: "Свечение текста" });
+  await glow.click();
+  await p.click('[data-scheme-choice="light"]');
+  assert.equal(await bg.inputValue(), "auto");
+  assert.equal(await glow.getAttribute("aria-checked"), "true");
+  await bg.selectOption("solid");
+  await p.click('[data-style-choice="glass"]');
+  assert.equal(await bg.inputValue(), "auto");
+  await p.click('[data-style-choice="material"]');
+  await p.click('[data-scheme-choice="auto"]');
+  assert.equal(await bg.inputValue(), "gradient");
+  await p.emulateMedia({ colorScheme: "light" });
+  await p.waitForSelector('.shell[data-scheme="light"]');
+  assert.equal(await bg.inputValue(), "solid");
+  await p.emulateMedia({ colorScheme: "dark" });
+  await p.waitForSelector('.shell[data-scheme="dark"][data-glow="false"]');
+  await p.reload();
+  await p.click(".song-info button");
+  const line = p.locator(".lyrics .current");
+  await line.waitFor();
+  assert.equal(await line.evaluate((e) => getComputedStyle(e).filter), "none");
+  await p.click('.side-tools [aria-label="Ещё"]');
+  const chooser = p.waitForEvent("filechooser");
+  await p.click('.menu button:has-text("Загрузить .lrc")');
+  await (
+    await chooser
+  ).setFiles({
+    name: "Intro.lrc",
+    mimeType: "text/plain",
+    buffer: Buffer.from("[00:00.00]Updated B"),
+  });
+  await p.waitForSelector(".lyrics .current:has-text('Updated B')");
+  await p.click("[data-back]");
+  await p.click("[data-page=settings]");
+  await glow.click();
+  await p.selectOption(".audio-settings select", "sweep");
+  await p.click(".song-info button");
+  await p.waitForSelector(".lyric-sweep");
+  assert.match(
+    await line.evaluate((e) => getComputedStyle(e).filter),
+    /drop-shadow/,
+  );
+  await p.reload();
+  await p.waitForSelector(".shell[data-glow=true]");
+  const saved = await p.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open("keyval-store");
+      req.onsuccess = () => resolve(req.result);
+    });
+    const rows = db.transaction("keyval").objectStore("keyval").getAll();
+    return new Promise((resolve) => {
+      rows.onsuccess = () => resolve(rows.result.map((t) => t.lrc));
+    });
+  });
+  assert.deepEqual(saved, ["[00:00.00]original a", "[00:00.00]Updated B"]);
+  // Keep the active file small and use synthetic metadata for a large library.
+  await p.evaluate(async () => {
+    const db = await new Promise((resolve) => {
+      const req = indexedDB.open("keyval-store");
+      req.onsuccess = () => resolve(req.result);
+    });
+    const tx = db.transaction("keyval", "readwrite");
+    const rows = tx.objectStore("keyval");
+    const { file } = await new Promise((resolve) => {
+      const request = rows.get("b");
+      request.onsuccess = () => resolve(request.result);
+    });
+    for (let i = 2; i < 10000; i++) {
+      const id = "t" + String(i).padStart(5, "0");
+      rows.put(
+        {
+          id,
+          title: "Bench " + i,
+          artist: "Artist " + (i % 25),
+          album: "Album " + (i % 250),
+          order: i,
+          file,
+          duration: 90,
+        },
+        id,
+      );
+    }
+    await new Promise((resolve, reject) => {
+      tx.oncomplete = resolve;
+      tx.onabort = reject;
+    });
+    db.close();
+  });
+  const start = Date.now();
+  await p.reload();
+  await p.waitForFunction(
+    () => JSON.parse(localStorage.getItem("melo.queue")).order.length === 10000,
+  );
+  await p.click("[data-page=library]");
+  const rows = p.locator(".shelf .virtual-rows").first();
+  await rows.waitFor();
+  const mounted = await rows.evaluate((el) => {
+    el.scrollTop = el.scrollHeight;
+    return el.firstChild.firstChild.childElementCount;
+  });
+  assert.ok(mounted > 0 && mounted < 50);
+  await p.waitForSelector(".shelf .virtual-rows:has-text('Bench 9999')");
+  const elapsed = Date.now() - start;
+  await p.fill('.shelf input[type="search"]', "Bench 4242");
+  await p.waitForSelector(".shelf:has-text('Bench 4242')");
+  console.log({
+    tracks: 10000,
+    mounted,
+    reloadAndScrollMs: elapsed,
+    searchMs: Date.now() - start - elapsed,
+  });
+  assert.deepEqual(errors, []);
+  console.log(
+    "Edge: corrupted session, migration, appearance isolation, system switching, glow, duplicate LRC and reload OK",
+  );
+} finally {
+  await browser?.close();
+  server.httpServer.closeAllConnections();
+  await server.close();
+}

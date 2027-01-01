@@ -1,9 +1,10 @@
+import { PlayerMenu } from "./PlayerMenu";
+import { AppHeader } from "./AppHeader";
 import { useWindows } from "./Windows";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { ToolDialog, usePlaybackTools } from "./PlaybackTools";
 import { useDesktopLyrics } from "./useDesktopLyrics";
 import { rateFor } from "./experience";
-import { SlidersHorizontal, Paintbrush, Monitor } from "lucide-react";
 import "./experience.css";
 import { useDiscord } from "./Discord";
 import { Transport } from "./Transport";
@@ -18,7 +19,7 @@ import { lyricOffset } from "./profiles";
 import { useImport } from "./useImport";
 import { usePlayerKeys } from "./usePlayerKeys";
 import { About, useUpdates } from "./Updates";
-import { Icon, Row, Offset } from "./PlayerParts";
+import { Row, Offset } from "./PlayerParts";
 import { recover } from "./restore";
 import { tr, language, changeLanguage } from "./i18n.js";
 import { desktop, windowsDesktop, forgetAudio } from "./desktop";
@@ -33,41 +34,17 @@ import { useBackups } from "./Backups";
 
 import { useCover } from "./useCover";
 import { QueuePanel } from "./Queue";
-import { Dock, Workspace, Bar } from "./Workspace";
-import {
-  AudioLines,
-  Scan,
-  TextAlignCenter,
-  PanelsTopLeft,
-  Pencil,
-  FolderOpen,
-  Library,
-  Languages,
-  Timer,
-  Plus,
-  Maximize,
-  Minimize,
-  ListMusic,
-  Mic2,
-  Ellipsis,
-  FileText,
-  RefreshCw,
-  ChevronDown,
-  Search,
-} from "lucide-react";
+import { Workspace, Bar } from "./Workspace";
+import { Scan, TextAlignCenter, PanelsTopLeft } from "lucide-react";
 import { parseLrc } from "./music";
 import "./fonts/google-sans.css";
 import "./style.css";
 import "./appearance.css";
-import { PictureInPicture2, ListPlus } from "lucide-react";
 import { LibraryView, Sheet } from "./Explore";
 import { useStored, useListening, useEqualizer, useMini } from "./usePlayer";
 
 import "./tokens.css";
 import "./glass.css";
-const Selection = React.lazy(() =>
-  import("./GlassEffects").then((m) => ({ default: m.Selection })),
-);
 const Lyrics = React.lazy(() => import("./Lyrics"));
 const Studio = React.lazy(() => import("./Studio"));
 const LyricsSearch = React.lazy(() => import("./LyricsSearch"));
@@ -143,7 +120,7 @@ function App() {
     repeat,
     loop,
     random,
-    writable,
+    sessionAccess,
     restored,
     folders,
     setFolders,
@@ -165,8 +142,15 @@ function App() {
 
   const [sheet, openSheet] = useState(null);
   const [lists, setLists] = useStored("playlists", [], notify);
-  const { design, setDesign, glass, activeDesign, playerStyle, visualize } =
-    useDesign(track, cover, notify);
+  const {
+    design,
+    setDesign,
+    glass,
+    activeDesign,
+    playbackDesign,
+    playerStyle,
+    visualize,
+  } = useDesign(track, cover, notify, page === "settings");
   const profiles = useProfiles(notify);
   const [eq, setEq, activate, graph, baseEq] = useEqualizer(
     pair,
@@ -216,11 +200,12 @@ function App() {
     offset: lyricDelay,
     audio,
     playing,
-    sweep: design.sweep,
+    sweep: playbackDesign.sweep,
+    glow: playbackDesign.glow,
     options: design.overlay,
     notify,
   });
-  useSession(audio, q, writable, notify);
+  useSession(audio, q, sessionAccess, notify);
   const discord = useDiscord(audio, track, playing, notify);
   const updateQueue = useCurrentCallback(edit);
   useEffect(() => {
@@ -307,7 +292,7 @@ function App() {
   const [progress, setProgress] = useState("");
   const importing = useRef(false);
   const backups = useBackups(
-    writable && !progress && !collection,
+    restored && !progress && !collection,
     tracks,
     settings,
     lists,
@@ -410,7 +395,8 @@ function App() {
       data-mode={mode}
       data-scheme={activeDesign.mode === "light" ? "light" : "dark"}
       data-fixed={activeDesign.theme !== "cover"}
-      data-align={design.align}
+      data-align={activeDesign.align}
+      data-glow={activeDesign.glow}
       data-playing={playing}
       style={playerStyle}
       onClick={() => show(false)}
@@ -433,7 +419,7 @@ function App() {
       }}
     >
       <Visuals
-        palette={activeDesign.studio?.[activeDesign.theme]}
+        palette={activeDesign.palette}
         light={activeDesign.mode === "light"}
         {...{
           cover,
@@ -447,7 +433,7 @@ function App() {
           visualize,
           graph,
           activate,
-          design,
+          design: activeDesign,
         }}
       />
       <AudioDecks
@@ -515,68 +501,25 @@ function App() {
         ref={folder}
         onChange={upload}
       />
-      <header inert={focus} className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-2xl font-extrabold tracking-tight">
-          <AudioLines strokeWidth={3} size={32} color="var(--accent)" />
-          Melo
-        </div>
-        {page !== "player" && <Dock page={page} go={go} />}
-        <div className="flex gap-3 items-center">
-          {page === "player" && (
-            <button className="pill" data-back onClick={() => go(previous)}>
-              <ChevronDown size={19} />
-              {tr("Назад ")}
-            </button>
-          )}
-          {desktop && (
-            <Icon
-              icon={PictureInPicture2}
-              label={tr("Мини-плеер")}
-              onClick={() => {
-                collapse(false);
-                toggleMini();
-              }}
-            />
-          )}
-          {page !== "player" && (
-            <>
-              <Icon
-                icon={Library}
-                label={tr("Коллекция Melo")}
-                cls="collection"
-                disabled={!restored || !!progress || backups.busy}
-                onClick={() => openCollection([])}
-              />
-              <button
-                className="pill folder"
-                aria-label={tr("Добавить папку")}
-                title={tr("Добавить папку с музыкой")}
-                onClick={() =>
-                  desktop ? nativePick("folder") : folder.current.click()
-                }
-              >
-                <FolderOpen size={20} />
-                <span>{tr("Папка")}</span>
-              </button>
-              <button
-                className="pill add-music"
-                aria-label={tr("Добавить музыку")}
-                onClick={open}
-              >
-                <Plus size={20} />
-                <span className="add-caption">{tr("Добавить музыку")}</span>
-              </button>
-            </>
-          )}
-          <Icon
-            icon={full ? Minimize : Maximize}
-            label={tr("Полноэкранный режим")}
-            cls="muted"
-            size={19}
-            onClick={toggleFull}
-          />
-        </div>
-      </header>
+      <AppHeader
+        {...{
+          focus,
+          page,
+          go,
+          previous,
+          collapse,
+          toggleMini,
+          restored,
+          progress,
+          backups,
+          openCollection,
+          nativePick,
+          folder,
+          open,
+          full,
+          toggleFull,
+        }}
+      />
       <div className="workspace-host" hidden={page === "player" || mini}>
         <Workspace
           store={store}
@@ -601,6 +544,7 @@ function App() {
             log,
             launch,
             renderRow,
+            activeDesign,
             design,
             setDesign,
             eq,
@@ -678,161 +622,30 @@ function App() {
               }}
             />
             <section className="side flex flex-col min-w-0">
-              <div
-                inert={focus}
-                className="side-tools flex items-center justify-between relative"
-              >
-                <div className="tabs flex">
-                  <button
-                    className={!queue ? "on" : ""}
-                    onClick={() => tab(false)}
-                  >
-                    {glass && !queue && (
-                      <React.Suspense fallback={null}>
-                        <Selection />
-                      </React.Suspense>
-                    )}
-                    <Mic2 size={18} />
-                    {tr("Текст ")}
-                  </button>
-                  <button
-                    className={queue ? "on" : ""}
-                    onClick={() => tab(true)}
-                  >
-                    {glass && queue && (
-                      <React.Suspense fallback={null}>
-                        <Selection />
-                      </React.Suspense>
-                    )}
-                    <ListMusic size={19} />
-                    {tr("Очередь ")}
-                  </button>
-                </div>
-                <Icon
-                  icon={Ellipsis}
-                  label={tr("Ещё")}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    show(!menu);
-                  }}
-                />
-                {menu && (
-                  <div className="menu">
-                    <button
-                      onClick={() => {
-                        show(false);
-                        showTools(true);
-                      }}
-                    >
-                      <SlidersHorizontal />
-                      {tr("Звук и таймер")}
-                    </button>
-                    <button
-                      onClick={() => {
-                        setDesign({ ...design, sweep: !design.sweep });
-                        tab(false);
-                        show(false);
-                      }}
-                    >
-                      <Paintbrush />
-                      {design.sweep
-                        ? tr("Подсветка по словам")
-                        : tr("Заливка слева направо")}
-                    </button>
-                    {windowsDesktop && (
-                      <button
-                        onClick={() => {
-                          desktopLyrics.toggle();
-                          show(false);
-                        }}
-                      >
-                        <Monitor />
-                        {desktopLyrics.enabled
-                          ? tr("Скрыть текст с рабочего стола")
-                          : tr("Текст поверх окон")}
-                      </button>
-                    )}
-                    {track.file && (
-                      <button data-add-to-list onClick={() => openSheet(track)}>
-                        <ListPlus />
-                        {tr("Добавить в плейлист ")}
-                      </button>
-                    )}
-                    {track.file && (
-                      <button onClick={() => editTrack(track.id)}>
-                        <Pencil />
-                        {tr("Студия треков ")}
-                      </button>
-                    )}
-                    <button
-                      onClick={() => {
-                        tab(false);
-                        editOffset(!editingOffset);
-                      }}
-                    >
-                      <Timer />
-                      {tr("Смещение текста ")}
-                    </button>
-                    {track.file && (
-                      <button
-                        onClick={() =>
-                          patch(track, {
-                            readingMode:
-                              track.readingMode === "ja"
-                                ? "off"
-                                : track.readingMode === "off"
-                                  ? "auto"
-                                  : "ja",
-                          })
-                        }
-                      >
-                        <Languages />
-                        {tr("Произношение ·")}{" "}
-                        {
-                          {
-                            auto: tr("Авто"),
-                            ja: tr("Японский"),
-                            off: tr("Выкл."),
-                          }[track.readingMode || "auto"]
-                        }
-                      </button>
-                    )}
-                    {track.file && (
-                      <button onClick={manual}>
-                        <Search />
-                        {tr("Поиск в LRCLIB ")}
-                      </button>
-                    )}
-                    {track.selectedLyrics && track.lrc && (
-                      <button
-                        onClick={() => {
-                          patch(track, { selectedLyrics: null });
-                          tab(false);
-                        }}
-                      >
-                        <FileText />
-                        {tr("Вернуть свой .lrc ")}
-                      </button>
-                    )}
-                    <button onClick={showLrc}>
-                      <FileText />
-                      {tr("Загрузить .lrc ")}
-                    </button>
-                    {track.file && (
-                      <button
-                        onClick={() => {
-                          patch(track, { lrc: null, selectedLyrics: null });
-                          reload(retry + 1);
-                          tab(false);
-                        }}
-                      >
-                        <RefreshCw />
-                        {tr("Повторить автопоиск ")}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
+              <PlayerMenu
+                {...{
+                  focus,
+                  queue,
+                  tab,
+                  glass,
+                  show,
+                  menu,
+                  showTools,
+                  setDesign,
+                  activeDesign,
+                  desktopLyrics,
+                  track,
+                  openSheet,
+                  editTrack,
+                  editOffset,
+                  editingOffset,
+                  patch,
+                  manual,
+                  showLrc,
+                  reload,
+                  retry,
+                }}
+              />
               {!focus && !queue && editingOffset && (
                 <Offset value={offset} change={changeOffset} />
               )}
@@ -862,7 +675,7 @@ function App() {
                       audio,
                       playing,
                       offset: lyricDelay,
-                      sweep: !!design.sweep,
+                      sweep: !!activeDesign.sweep,
                     }}
                     time={track.file && playing ? 0 : time}
                     remember={rememberLyrics}

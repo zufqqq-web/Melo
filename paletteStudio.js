@@ -32,6 +32,7 @@ export function parseTheme(data) {
     refraction: 180,
     shine: 100,
     soft: 6,
+    scale: 150,
   })) {
     if (p[key] !== undefined) {
       if (!Number.isFinite(p[key]) || p[key] < 0 || p[key] > max) throw Error();
@@ -39,6 +40,13 @@ export function parseTheme(data) {
     }
   }
   for (const [key, choices] of Object.entries({
+    align: ["", "left", "right", "center"],
+    snowStyle: ["classic", "pixel"],
+    snow: [true, false],
+    dynamic: [true, false],
+    spectrum: [true, false],
+    sweep: [true, false],
+    glow: [true, false],
     font: fonts,
     lyrics: fonts,
     bg: ["auto", "image", "gradient", "solid"],
@@ -48,6 +56,7 @@ export function parseTheme(data) {
       out[key] = p[key];
     }
   }
+  if (out.scale != null && out.scale < 70) throw Error();
   if (p.image !== undefined) {
     if (
       typeof p.image !== "string" ||

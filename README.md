@@ -31,7 +31,17 @@ Interface languages: English · Русский · O‘zbekcha · Қазақша
 
 Local playback and local lyrics work offline. An internet connection is required to search LRCLIB and check for updates.
 
-## What's new in [Melo 2.2.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.2.0)
+## What's new in [Melo 2.3.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.3.0)
+
+**Auto · follow system** switches between light and dark themes with Windows. Each of the six palettes has its own settings in both modes for Material and Liquid Glass, giving you **24 independent combinations**.
+
+1. Choose a style, dark mode and the Mint palette. Set a gradient in **Settings → Appearance → Theme Studio**.
+2. Switch to light mode and choose a photo. Select **Auto · follow system**. Melo restores the matching background, fonts, snow and spectrum as Windows changes modes.
+3. In **Settings → Lyrics and background**, toggle **Lyrics glow** for the player and desktop overlay. Word timing works either way.
+
+Your existing palettes stay with the style and mode you last used. Settings previews your general theme even when the current track has a theme of its own.
+
+## Customizing Melo
 
 ### Theme Studio
 
@@ -105,6 +115,7 @@ npm run tauri:dev
 | --- | --- |
 | `npm run dev` | Run the browser version |
 | `npm run tauri:build` | Build the Windows application and installer |
+| `npm run build` → `npm run test:ui` | Test the interface and a 10,000-entry library in Microsoft Edge |
 | `npm test` | Run JavaScript tests |
 | `cargo test --manifest-path src-tauri/Cargo.toml --lib` | Run Rust library tests |
 

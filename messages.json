@@ -1,4 +1,7 @@
 {
+  "Свечение текста": ["Lyrics glow", "Matn porlashi", "Мәтін жарқылы"],
+  "Оформление сохраняется отдельно для каждого стиля, режима и палитры.": ["Appearance is saved separately for each style, mode and palette.", "Har bir uslub, rejim va palitra uchun bezak alohida saqlanadi.", "Әр стиль, режим және палитра үшін безендіру бөлек сақталады."],
+  "Авто · как в системе": ["Auto · follow system", "Avto · tizim bo‘yicha", "Авто · жүйедегідей"],
   "Классический": [
     "Classic",
     "Klassik",

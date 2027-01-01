@@ -320,9 +320,9 @@
     channel.onmessage = (e) => (message = e.data);
     a.currentTime = 1.12;
     await delay(120);
-    await click(".audio-settings [role=switch]");
+    await click(".audio-settings button[role=switch]:nth-of-type(2)");
     await find(() => message === "First");
-    await click(".audio-settings [role=switch]");
+    await click(".audio-settings button[role=switch]:nth-of-type(2)");
     channel.close();
     result.overlay = true;
     await click(".playback-settings [role=switch]");
@@ -365,13 +365,17 @@
     await click(".snow-toggle");
     await find(() => !el(".snow") && !el(".pixel-winter"));
     result.pixelSnow = true;
+    const storedPalette = () => {
+      const d=JSON.parse(localStorage.getItem("melo.design"));
+      return d.studio[[d.style || "material",el(".shell").dataset.scheme,d.theme || "cover"].join("-")];
+    };
     await click(".design + details ~ .spectrum-toggle");
     await find(
-      () => JSON.parse(localStorage.getItem("melo.design")).spectrum === false,
+      () => storedPalette().spectrum === false,
     );
     await click(".design + details ~ .spectrum-toggle");
     await find(
-      () => JSON.parse(localStorage.getItem("melo.design")).spectrum === true,
+      () => storedPalette().spectrum === true,
     );
     const changeLocale = async (code, title) => {
       const select = await find(() => el(".interface-settings select"));

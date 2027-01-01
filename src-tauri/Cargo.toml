@@ -1,6 +1,6 @@
 [package]
 name = "melo"
-version = "2.2.0"
+version = "2.3.0"
 description = "Melo local music player"
 license = "GPL-3.0-only"
 edition = "2024"

@@ -14,6 +14,9 @@ channel.onmessage = ({ data }) => {
   }
   if (typeof data.text !== "string") return;
   const p = data.options || {};
+  line.style.filter = data.glow
+    ? "drop-shadow(0 0 7px color-mix(in srgb, var(--fill) 50%, transparent))"
+    : "none";
   line.style.fontFamily = p.font || "Segoe UI";
   if (p.size) line.style.fontSize = p.size + "px";
   line.style.setProperty("--fill", p.color || "white");

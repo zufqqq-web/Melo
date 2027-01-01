@@ -1,3 +1,4 @@
+import { patchTheme } from "./themeProfiles";
 import React, { useState } from "react";
 import { tr } from "./i18n";
 import { fonts, parseTheme } from "./paletteStudio";
@@ -52,17 +53,10 @@ export function Background({ p }) {
   );
 }
 export function ThemeStudio({ value, set }) {
-  const key = value.theme || "cover",
-    p = value.studio?.[key] || {};
+  const { key, palette: p } = value;
   const [error, fail] = useState(false);
   function update(fields, reset = false) {
-    set((d) => ({
-      ...d,
-      studio: {
-        ...d.studio,
-        [key]: reset ? fields : { ...d.studio?.[key], ...fields },
-      },
-    }));
+    set((d) => patchTheme(d, key, fields, reset));
   }
   async function load(e, image) {
     const file = e.target.files[0];
@@ -110,7 +104,9 @@ export function ThemeStudio({ value, set }) {
   );
   return (
     <details className="customize">
-      <summary>Theme Studio</summary>
+      <summary>
+        Theme Studio · {value.mode === "light" ? tr("Светлая") : tr("Тёмная")}
+      </summary>
       <div className="adjust">
         <label>
           {tr("Фон этой палитры")}

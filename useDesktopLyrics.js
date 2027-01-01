@@ -10,6 +10,7 @@ export function useDesktopLyrics({
   offset,
   audio,
   playing,
+  glow,
   sweep,
   options,
   notify,
@@ -52,6 +53,7 @@ export function useDesktopLyrics({
         channel.postMessage({
           text,
           fill,
+          glow,
           options,
           next:
             options?.second === "none"
@@ -83,6 +85,6 @@ export function useDesktopLyrics({
       media?.removeEventListener("seeked", sync);
       window.removeEventListener("pagehide", close);
     };
-  }, [enabled, track, offset, lines, audio, playing, sweep, options]);
+  }, [enabled, track, offset, lines, audio, playing, sweep, glow, options]);
   return { enabled, toggle };
 }
