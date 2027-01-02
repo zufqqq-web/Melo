@@ -1781,11 +1781,13 @@ dependencies = [
 
 [[package]]
 name = "melo"
-version = "2.4.0"
+version = "2.5.0"
 dependencies = [
  "dunce",
  "lofty",
  "rayon",
+ "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "sha2",
@@ -1795,10 +1797,12 @@ dependencies = [
  "tauri-plugin-fs",
  "tauri-plugin-store",
  "tauri-plugin-updater",
+ "tempfile",
  "tokio",
  "walkdir",
  "windows",
  "windows-core",
+ "zip",
 ]
 
 [[package]]
@@ -4782,6 +4786,7 @@ checksum = "2818a6b0a5ec71ca380f55ac6af397b26bfdb8e3764115e2e628245e096a6611"
 dependencies = [
  "constant_time_eq",
  "crc32fast",
+ "flate2",
  "getrandom 0.4.4",
  "indexmap 2.15.0",
  "libc",

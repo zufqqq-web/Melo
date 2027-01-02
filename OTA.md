@@ -287,7 +287,7 @@ Assert-MeloSuccess
 - [scripts/update.mjs](scripts/update.mjs) формирует пакет и опциональный манифест.
 - [src-tauri/tauri.conf.json](src-tauri/tauri.conf.json) задаёт версию, издателя и канал.
 - [src-tauri/src/updates.rs](src-tauri/src/updates.rs) проверяет подпись, версию, размер и запускает установку.
-- [desktop.js](desktop.js) и [src.jsx](src.jsx) связывают меню с командой `update_melo`.
+- [desktop.js](src/desktop.js) и [src.jsx](src/src.jsx) связывают меню с командой `update_melo`.
 - [scripts/update.test.mjs](scripts/update.test.mjs) и тесты Rust используют
   [update-test.json](src-tauri/src/update-test.json) только для тестов.
 

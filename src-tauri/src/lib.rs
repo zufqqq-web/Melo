@@ -3,6 +3,9 @@ use tauri::Manager;
 mod discord;
 #[cfg(windows)]
 mod integration;
+#[cfg(windows)]
+mod components;
+mod download;
 mod library;
 #[cfg(windows)]
 mod output;
@@ -60,6 +63,11 @@ pub fn run() {
             #[cfg(windows)]
             discord::discord_presence,
             overlay::desktop_lyrics,
+            #[cfg(windows)]
+            components::component_status,
+            #[cfg(windows)]
+            components::install_components,
+            download::download_track,
             library::restore_sources,
             library::import_audio,
             library::forget_audio,

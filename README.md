@@ -29,19 +29,18 @@ Interface languages: English · Русский · O‘zbekcha · Қазақша
 - **Local library** — browse artists and albums, arrange playlists, revisit listening history and view listening statistics.
 - **Collection transfer** — export your music, covers, lyrics and edits to a Melo ZIP archive for import on another computer. The archive does not include all profile settings, history, statistics or playlist organization.
 
-Local playback and local lyrics work offline. An internet connection is required to search LRCLIB and check for updates.
+Local playback and local lyrics work offline. Downloads, LRCLIB searches and update checks require internet access.
 
-## What's new in [Melo 2.4.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.4.0)
+## What's new in [Melo 2.5.0](https://github.com/zufqqq-web/Melo/releases/tag/v2.5.0)
 
-Open **More → Lyrics settings** in the player or **Settings → Appearance**. Choose one line for a focused view, three to see the next lyric, or **Auto** to fill the available space. Translations and pronunciation hints stay with the original line.
+**Cover art now uses your saved palette settings.** Give Sky a gradient and choose a lyrics font in **Settings → Appearance**. Switch to **Cover art** and play a track with a blue cover. Melo brings back the same gradient, text color, font and size.
 
-- Set text size from **60% to 180%**, the gap between lyrics from **0 to 48 px** or Auto, and line height from **110% to 180%**.
-- Set a limit of **1 to 11 lines**. The window height determines how many fit. Scroll to browse and press **Sync** to return to the song.
-- Melo remembers the layout for each style, mode and palette. The settings travel with exported `.melo-theme` files.
+- Melo picks Sunset, Mint, Sky, Iris or Peony from the cover. The active palette appears below the color choices. Changes you make here also apply when you select that palette manually.
+- Grayscale covers and tracks without artwork use the separate Cover art settings. Light and dark modes keep their own settings for Material and Liquid Glass.
 
-**Track themes now follow you across the app.** If your song uses Mint, the library, playlists and settings stay Mint too. Choose **Default theme** in Settings to preview your usual colors. Leaving Settings brings back the track theme.
+**Import a track from a link on Windows.** Select **Download from URL** and paste an HTTPS link to a track you have permission to download. Edit the title, artist, artwork or lyrics in Studio, then select **Save** to add the MP3 to your library. Cancel to discard the draft.
 
-The cover and playback controls sit a little farther left in the expanded desktop player.
+On first use, choose **Install automatically** to set up yt-dlp, FFmpeg and ffprobe. Melo checks the files before using them. Open **Settings → Components** to view versions, update or reinstall the tools.
 
 ## Customizing Melo
 
@@ -102,6 +101,8 @@ See the [release history](https://github.com/zufqqq-web/Melo/releases) for full 
 In versions earlier than 1.3.0, update actions are in the More menu. Version 1.3.0 offers both paths.
 
 ## Add your music and lyrics
+
+[Download setup and limits](DESKTOP.md#yt-dlp) · One track per link, up to 64 MiB.
 
 1. Save matching audio and lyric files together, for example `Song.mp3` and `Song.lrc`.
 2. Use the folder import option and select your music directory. Melo also searches its subfolders for matching files.

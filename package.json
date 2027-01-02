@@ -1,11 +1,11 @@
 {
   "name": "md3",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "",
   "scripts": {
-    "test": "node --test profiles23.test.js studio22.test.js experience.test.js audio2.test.js lensMap.test.js profiles.test.js i18n.test.js libraryState.test.js music.test.js listening.test.js playback.test.js queueState.test.js insights.test.js scripts/update.test.mjs",
+    "test": "node --test tests/profiles23.test.js tests/studio22.test.js tests/experience.test.js tests/audio2.test.js tests/lensMap.test.js tests/profiles.test.js tests/i18n.test.js tests/libraryState.test.js tests/music.test.js tests/listening.test.js tests/playback.test.js tests/queueState.test.js tests/insights.test.js scripts/update.test.mjs",
     "update:pack": "node scripts/update.mjs",
-    "test:ui": "node scripts/ui.mjs",
+    "test:ui": "node scripts/ui.mjs && node scripts/download-ui.mjs",
     "dev": "vite",
     "build": "vite build",
     "tauri:dev": "node scripts/tauri.mjs dev",
